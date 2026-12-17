@@ -1,0 +1,48 @@
+@if (movieData()) {
+  <div
+    class="px-7 lg:px-30 py-25 min-h-screen bg-accent-foreground flex flex-row justify-center md:justify-start gap-12"
+  >
+    <div class="w-full basis-1/3 hidden md:flex md:flex-row md:justify-end">
+      <img
+        [src]="[movieData()?.posterUrl]"
+        alt=""
+        class="w-full max-w-72 h-auto object-cover max-h-143"
+      />
+    </div>
+    <div class="flex flex-col gap-5 items-center md:items-start md:gap-2">
+      <h2 class="font-bold text-white text-4xl">
+        {{ movieData()?.title }}
+      </h2>
+      <div class="flex flex-row gap-5 items-center">
+        <div class="flex flex-row gap-1 items-center">
+          <svg class="w-4 h-4 text-yellow-400 fill-yellow-400" lucideStar></svg>
+          <p class="font-bold text-yellow-400 text-lg leading-none">{{ movieData()?.rate }}</p>
+          <p class="text-white/40 font-bold leading-none">/5</p>
+        </div>
+        <span class="h-4 w-px bg-white/40"></span>
+        <p class="text-white/80">{{ movieData()?.genre }}</p>
+        <span class="h-4 w-px bg-white/40"></span>
+        <div class="flex flex-row gap-1 items-center">
+          <svg class="w-4 h-4 text-primary" lucideClock></svg>
+          <p class="text-white/80">{{ movieDuration() }}</p>
+        </div>
+      </div>
+      <img
+        [src]="[movieData()?.posterUrl]"
+        alt=""
+        class="flex md:hidden w-full max-w-64 h-auto object-cover"
+      />
+      <div class="flex flex-col items-center md:items-start gap-2 mt-6 max-w-xl">
+        <h3 class="font-semibold text-white/80">Opis filmu</h3>
+        <p class="text-white/80 text-center md:text-start">{{ movieData()?.description }}</p>
+      </div>
+      <app-movie-show-picker [movieId]="movieData()?.id"
+                             [movieTitle]="movieData()?.title || 'Film'"
+                             class="mt-6 w-full flex flex-row justify-center"></app-movie-show-picker>
+    </div>
+  </div>
+} @else {
+  <div class="flex flex-col gap-7 justify-center items-center w-full h-screen bg-accent-foreground">
+    <hlm-spinner class="text-[2rem] text-white" />
+  </div>
+}

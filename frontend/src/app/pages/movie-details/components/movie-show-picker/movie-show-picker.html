@@ -1,0 +1,75 @@
+<hlm-card
+  class="w-full max-w-lg md:max-w-3xl bg-[#1c1414] border-neutral-900 shadow-xl text-white block"
+>
+  <div hlmCardContent class="flex flex-col gap-6 p-6">
+    <div class="flex flex-col gap-3">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-neutral-500">Wybierz datę</h3>
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        @for (date of availableDates(); track date.rawDate) {
+          <button
+            hlmBtn
+            (click)="selectDate(date.rawDate)"
+            [class]="
+              selectedDate() === date.rawDate
+                ? 'bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/20 border-transparent'
+                : 'bg-[#130d0d] border-neutral-800 text-neutral-400 hover:bg-neutral-900 hover:text-neutral-200'
+            "
+            class="flex flex-col items-center justify-center min-w-[64px] h-auto py-2 px-3 rounded-xl transition-all"
+          >
+            <span class="text-[10px] font-bold uppercase opacity-80">{{ date.dayLabel }}</span>
+            <span class="text-sm font-black">{{ date.dayNum }} {{ date.monthLabel }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <h3 class="text-xs font-bold uppercase tracking-widest text-neutral-500">Godziny seansów</h3>
+      <div class="flex flex-wrap gap-3">
+        @for (show of showsForSelectedDate(); track show.id) {
+          <button
+            hlmBtn
+            (click)="selectShow(show.id)"
+            [class]="
+              selectedShowId() === show.id
+                ? 'bg-[#1a1111] border-red-600 text-red-500 font-bold hover:bg-[#221616]'
+                : 'bg-[#130d0d] border-neutral-800 text-neutral-400 hover:bg-neutral-900 hover:text-neutral-200'
+            "
+            class="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+          >
+            {{ show.time }}
+          </button>
+        } @empty {
+          <p class="text-sm text-neutral-500">Brak zaplanowanych seansów na ten dzień.</p>
+        }
+      </div>
+    </div>
+  </div>
+
+  <hlm-card-footer
+    class="flex items-center justify-between border-t border-neutral-900 p-6 pt-4 flex-wrap gap-4"
+  >
+    <div class="flex items-center gap-4 text-xs font-medium text-neutral-400">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-red-600"></span> Wybrane
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-neutral-600"></span> Dostępne
+      </div>
+    </div>
+
+    @if (authService.isLoggedIn()) {
+      <button
+        hlmBtn
+        (click)="confirmReservation()"
+        [disabled]="!selectedShowId()"
+        [class.opacity-50]="!selectedShowId()"
+        class="bg-red-600 hover:bg-red-700 disabled:hover:bg-red-600 text-white text-sm font-bold py-3 px-6 rounded-xl shadow-lg shadow-red-600/20 active:scale-[0.98] transition-all border-transparent"
+      >
+        Wybierz miejsca
+      </button>
+    } @else {
+      <button hlmBtn variant="secondary" routerLink="/login">Zaloguj się</button>
+    }
+  </hlm-card-footer>
+</hlm-card>

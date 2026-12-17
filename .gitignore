@@ -1,0 +1,14 @@
+# Pliki systemowe i edytorów (dla całego repo)
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+
+# Sekrety – nigdy do repo
+.env
+.env.*
+!.env.example
+
+# Zależności i buildy (na wszelki wypadek, każdy projekt ma też własny .gitignore)
+node_modules/
+vendor/
