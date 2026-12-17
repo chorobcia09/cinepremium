@@ -41,4 +41,4 @@ vendor/bin/pint               # PSR-12
 ```
 
 ## Integracje zewnętrzne
-Przelewy24, generator PDF i model AI działają za interfejsami (NFR-ROZ-01). Sterownik wybiera się w `.env` (`PAYMENT_DRIVER`, `TICKET_PDF_DRIVER`, `LLM_DRIVER`). Domyślnie `fake`, bez zewnętrznych kont. Poczta domyślnie trafia do logu (`MAIL_MAILER=log`).
+Przelewy24, generator PDF i model AI działają za interfejsami (NFR-ROZ-01). Sterownik wybiera się w `.env` (`PAYMENT_DRIVER`, `PDF_DRIVER`, `LLM_DRIVER`). Domyślnie `fake`, bez zewnętrznych kont. Poczta domyślnie trafia do logu (`MAIL_MAILER=log`).

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Contracts\PdfRenderer;
+use App\Integrations\Fake\FakePdfRenderer;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -11,6 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 
@@ -18,7 +21,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Adaptery usług zewnętrznych (NFR-ROZ-01) – sterownik z config/services.php.
+        $this->app->singleton(PdfRenderer::class, fn () => match (config('services.pdf.driver')) {
+            'fake' => new FakePdfRenderer,
+            default => throw new InvalidArgumentException('Nieobsługiwany sterownik PDF: '.config('services.pdf.driver')),
+        });
     }
 
     public function boot(): void

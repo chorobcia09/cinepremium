@@ -71,8 +71,33 @@ Bez logowania (FR-MOV-06, FR-SHW-05, FR-SEAT-06).
 - `bookable = false`, gdy seans się rozpoczął lub jest odwołany (FR-RES-11). Wtedy frontend blokuje wybór miejsc.
 - 404 `Seans nie został znaleziony`.
 
-### Konto – Faza 3 🚧
-`POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/verify-email`, `GET /me`, `PATCH /me`, `GET /me/export?format=json|pdf`, `DELETE /me`
+### Konto i RODO – Faza 3 ✅
+Token z logowania lub rejestracji wysyłaj w nagłówku `Authorization: Bearer <accessToken>`. Ważność: 24 h (`expiresAt`). Wygasły lub unieważniony token daje 401.
+
+**Odpowiedź z tokenem** (rejestracja, logowanie):
+```json
+{ "data": { "accessToken": "1|abc…", "tokenType": "Bearer", "expiresAt": "2026-12-18T17:00:00Z",
+  "user": { "id": 3, "firstName": "Jan", "lastName": "Kowalski", "email": "jan@example.com",
+            "role": "client", "roleLabel": "Klient", "emailVerified": false, "isActive": true } } }
+```
+Rola steruje widokami: `client`, `entry_staff` (tylko skaner), `admin`.
+
+| Metoda i ścieżka | Dostęp | Body | Wynik |
+|---|---|---|---|
+| `POST /auth/register` | publiczny | `firstName`, `lastName`, `email`, `password`, `passwordConfirmation`, `acceptTerms: true` | 201 token (od razu zalogowany, FR-AUTH-06) · 422 błędy przy polach |
+| `POST /auth/login` | publiczny | `email`, `password` | 200 token · 401 `"Niepoprawne dane logowania."` · 422 · 429 po 5 próbach/min z IP |
+| `POST /auth/logout` | zalogowany | – | 200 `{"message": "Pomyślnie wylogowano"}` |
+| `POST /auth/forgot-password` | publiczny | `email` | 200, zawsze ten sam komunikat |
+| `POST /auth/reset-password` | publiczny | `token`, `password`, `passwordConfirmation` | 200; unieważnia wszystkie sesje · 422 `errors.token` (nieznany, użyty lub starszy niż 60 min) |
+| `POST /auth/verify-email` | publiczny | `token` | 200 `{message, data: User}` · 422 `errors.token` |
+| `GET /me` | zalogowany (każda rola) | – | 200 `{data: User}` |
+| `PATCH /me` | Klient | `firstName`, `lastName` | 200 `{data: User}` · 422 |
+| `GET /me/export?format=json\|pdf` | Klient | – | 200 plik (`Content-Disposition: attachment`) · 422 zły format |
+| `DELETE /me` | Klient | `password` | 200 (konto natychmiast nieaktywne, sesje unieważnione, anonimizacja ≤ 24 h) · 401 złe hasło |
+
+- Walidacja (FR-AUTH-01…04): imię i nazwisko 1–255 znaków, e-mail poprawny, ≤ 255 i unikalny (bez rozróżniania wielkości liter), hasło 8–72 znaki, `passwordConfirmation` = `password`, `acceptTerms` musi być `true`.
+- Linki z e-maili prowadzą do frontendu: `{FRONTEND_URL}/verify-email?token=…` i `{FRONTEND_URL}/reset-password?token=…`. Frontend odczytuje `token` i wysyła go POST-em do odpowiedniego endpointu.
+- Pobieranie pliku eksportu: `fetch` z tokenem → `blob()` → zapis. Nazwę pliku podaje nagłówek `Content-Disposition`.
 
 ### Zamówienia i płatności – Faza 4 🚧
 `POST /orders`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/payments`, `POST /orders/{id}/cancel`

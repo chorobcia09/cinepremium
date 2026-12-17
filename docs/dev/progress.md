@@ -8,7 +8,7 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 | 0 | Dokumentacja dla agentów (`docs/spec`, kontrakt, `backend/CLAUDE.md`) | ✅ | `c8fee9d` |
 | 1 | Fundament: schemat PostgreSQL, enumy, modele, maszyna stanów, infrastruktura HTTP, seedery | ✅ | `afb6ead`, `50c122d` |
 | 2 | 2.0 Repertuar, sale i pula (publiczne) | ✅ | `b472918` |
-| 3 | 1.0 Konta i prawa RODO | ⏳ | |
+| 3 | 1.0 Konta i prawa RODO | ✅ | (ten commit) |
 | 4 | 4.0 Rezerwacje i 5.0 Płatności | ⏳ | |
 | 5 | 6.0 Bilety PDF i kontrola QR | ⏳ | |
 | 6 | Panel administratora | ⏳ | |
@@ -50,3 +50,19 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 - Zdarzenie `wizyta` (PSPEC 2.0) zostanie dodane w fazie 8 (analityka), bo wymaga `session_hash` i `duration_sec` od klienta.
 
 **Weryfikacja:** 55 testów (w tym brak N+1 dla listy seansów), test dymny na danych z seedera.
+
+## Faza 3 – konta i RODO
+**Zrobione:** `AccountService` (rejestracja, logowanie, wylogowanie, reset hasła, potwierdzenie e-mail, edycja konta, eksport JSON/PDF, usunięcie konta, anonimizacja), 10 endpointów, polecenie `accounts:anonymize` w harmonogramie (co godzinę), maile kolejkowane bez zapisu statusu (Z6), adapter `PdfRenderer` ze sterownikiem fake.
+
+**Decyzje i obserwacje:**
+- Reset hasła wg słownika danych (`nowe_hasło = ciąg_tokenu + hasło + powtórzenie_hasła`, bez e-maila): własne jednorazowe tokeny zapisywane jako SHA-256 w tabeli technicznej `password_reset_tokens` (Z10). Ważność 60 min (dokumentacja nie podaje). Po zmianie hasła unieważniane są wszystkie sesje.
+- Token potwierdzenia e-mail jest jednorazowy i bez terminu ważności (dokumentacja nie podaje). Tabela techniczna `email_verification_tokens`.
+- Anonimizacja (FR-AUTH-14, Z11) obejmuje Klientów z `is_active = false` i `anonymized_at IS NULL`. Klient staje się nieaktywny wyłącznie przez usunięcie konta, a dezaktywacja z FR-ADM-06 dotyczy tylko personelu. Dzięki temu nie trzeba kolumny spoza 2.4.4.
+- E-mail normalizowany do małych liter, więc unikalność i logowanie nie zależą od wielkości liter.
+- Dezaktywowane konto: logowanie daje ten sam komunikat co złe dane (PSPEC 1.0), a istniejące tokeny są odrzucane (`Sanctum::authenticateAccessTokensUsing`).
+- Edycja, eksport i usunięcie konta są tylko dla roli Klient (PSPEC 1.0). `GET /me` działa dla każdej roli, bo frontend potrzebuje roli.
+- Zdarzenie `ClientRegistered` (F40) jest emitowane już teraz. Zapis do analityki dojdzie w fazie 8.
+- `FakePdfRenderer` tworzy poprawny strukturalnie PDF z tekstu widoku Blade (polskie znaki transliterowane). Prawdziwy generator wyrenderuje ten sam widok.
+- Konfiguracja PDF przemianowana na ogólną (`PDF_DRIVER`), bo obsługuje bilety i eksport RODO.
+
+**Weryfikacja:** 79 testów (m.in. limit 6. logowania → 429, wygaśnięcie tokenu po 24 h, jednorazowość tokenów, anonimizacja z zachowaniem historii zamówień, poprawność struktury PDF).
