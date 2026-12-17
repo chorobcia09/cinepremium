@@ -48,6 +48,8 @@ return [
         'crc' => env('P24_CRC', 'fake-crc-key'),
         'api_key' => env('P24_API_KEY'),
         'sandbox' => env('P24_SANDBOX', true),
+        // Tylko sterownik fake: auto | manual | reject (zob. FakePrzelewy24Gateway).
+        'fake_refund' => env('P24_FAKE_REFUND', 'auto'),
         // NFR-BEZ-06: powiadomienia akceptowane tylko z adresów IP operatora (lista rozdzielona przecinkami).
         'allowed_ips' => array_filter(explode(',', (string) env('P24_ALLOWED_IPS', ''))),
     ],

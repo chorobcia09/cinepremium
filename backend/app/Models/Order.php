@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OrderStatus;
+use App\Enums\RefundReason;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -94,6 +95,18 @@ class Order extends Model
     public function statusHistory(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class);
+    }
+
+    /**
+     * Zwrot dotyczący zamówienia (refund_status w pozycja_zamówienia): zwrot podwójnej wpłaty jest drugorzędny,
+     * więc ma pierwszeństwo zwrot z tytułu anulowania, odwołania seansu, spóźnionej wpłaty lub ręczny.
+     * Wymaga załadowanych relacji payments.refund.
+     */
+    public function primaryRefund(): ?Refund
+    {
+        $refunds = $this->payments->pluck('refund')->filter()->values();
+
+        return $refunds->first(fn (Refund $r) => $r->reason !== RefundReason::DoublePayment) ?? $refunds->first();
     }
 
     /** Kwota zamówienia = suma unit_price_pln rezerwacji (wielkość wyliczana, 2.4.6). */

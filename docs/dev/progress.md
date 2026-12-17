@@ -9,7 +9,7 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 | 1 | Fundament: schemat PostgreSQL, enumy, modele, maszyna stanów, infrastruktura HTTP, seedery | ✅ | `afb6ead`, `50c122d` |
 | 2 | 2.0 Repertuar, sale i pula (publiczne) | ✅ | `b472918` |
 | 3 | 1.0 Konta i prawa RODO | ✅ | `36b081c` |
-| 4 | 4.0 Rezerwacje i 5.0 Płatności | ⏳ | |
+| 4 | 4.0 Rezerwacje i 5.0 Płatności | ✅ | (ten commit) |
 | 5 | 6.0 Bilety PDF i kontrola QR | ⏳ | |
 | 6 | Panel administratora | ⏳ | |
 | 7 | 3.0 Doradca AI | ⏳ | |
@@ -66,3 +66,23 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 - Konfiguracja PDF przemianowana na ogólną (`PDF_DRIVER`), bo obsługuje bilety i eksport RODO.
 
 **Weryfikacja:** 79 testów (m.in. limit 6. logowania → 429, wygaśnięcie tokenu po 24 h, jednorazowość tokenów, anonimizacja z zachowaniem historii zamówień, poprawność struktury PDF).
+
+## Faza 4 – rezerwacje i płatności
+**Zrobione:** `ReservationService` (4.1–4.4), `PaymentService` (5.1, 5.2), `OrderExpiryService` + `ExpireOrdersJob` (5.3, co minutę), `RefundService` (5.4), adapter `PaymentGateway` ze sterownikiem fake i symulatorem strony płatności, 12 endpointów (klient, webhooki, admin), maile (spóźniona wpłata, zwrot, odwołanie seansu), zdarzenia `OrderPaid`, `OrderCancelled`, `PurchaseStarted`.
+
+**Decyzje i odstępstwa (poza tym, co wprost mówi dokumentacja):**
+- **Kolejność blokad:** zawsze najpierw wiersz `Order`, potem `Payment`/`Refund`. Dzięki temu webhook, wygaszanie, anulowanie i zwroty nie powodują zakleszczeń. Seans przy składaniu zamówienia jest blokowany współdzielnie (`FOR SHARE`), więc nie da się go odwołać w trakcie zapisu.
+- **Tablica 5.2, Reg3:** przywrócenie rezerwacji wygasłego zamówienia nie następuje dla **odwołanego seansu** (zamiast tego zwrot jak w Reg4). Dokumentacja tego nie rozstrzyga, ale płatne zamówienie na odwołany seans byłoby błędem.
+- **Status płatności:** odrzucenie lub brak odpowiedzi przy rejestracji w bramce oznacza płatność jako `failed` (Nieudana). Powiadomienie ze statusem innym niż `success` też ustawia `failed` i nie zmienia zamówienia. PSPEC tego nie określa. Wpłata przez starą (porzuconą) próbę nadal opłaca zamówienie, bo pieniądze wpłynęły.
+- **Podpis webhooków** liczy adapter (NFR-ROZ-01). Sterownik fake: SHA-384 z JSON `{sessionId, orderId, amount, currency, approvedAt, status, crc}` dla wpłaty i `{refundId, p24RefundId, status, crc}` dla zwrotu. Pola powiadomień: `sessionId, orderId, amount (grosze), approvedAt (ISO 8601), status ("success"), sign` oraz `refundId, p24RefundId, status, sign`. Prawdziwy sterownik P24 zaimplementuje własny schemat bez zmian w serwisach.
+- **Adres IP operatora:** przy sterowniku fake pusta lista `P24_ALLOWED_IPS` oznacza tylko pętlę zwrotną. Webhooki są wyłączone z limitu 60 żądań/min (ruch operatora z kilku adresów).
+- **Ponawianie zwrotu** planuje serwis (`attempt_count` < 3 → ponowne zadanie z opóźnieniem 5 min), a nie mechanizm prób kolejki. Wywołanie bramki odbywa się poza transakcją. Wyjątek bramki liczy się jak brak odpowiedzi.
+- **Którą płatność zwracamy** przy anulowaniu: najwcześniej zatwierdzoną bez własnego zwrotu (druga wpłata ma zwrot `Podwójna_wpłata`, Z4). `refundStatus` zamówienia pokazuje zwrot inny niż podwójna wpłata, jeśli taki jest.
+- **Odwołanie seansu** (`RefundService::handleScreeningCancelled`) jest gotowe i przetestowane. Wywoła je endpoint admina w fazie 6, po ustawieniu statusu seansu na Odwołany.
+- **Endpointy admina z tabeli 5.3** (rejestr, ręczny zwrot, rozliczenie) zrobiono już tu, bo należą do procesu 5.4. W fazie 6 zostają wysyłki biletów (`/admin/ticket-deliveries`, ponowna wysyłka).
+- Maile nie idą do kont dezaktywowanych ani zanonimizowanych. Wszystkie są w kolejce i wysyłane po zatwierdzeniu transakcji (`afterCommit`).
+- Zdarzenia `OrderPaid` (F27.1) i `OrderCancelled` (F27.2) nie mają jeszcze słuchaczy: bilety i PDF dojdą w fazie 5, a `PurchaseStarted` (F22) i zdarzenie opłacenia (F42) w fazie 8.
+- Tryby fake bramki dla zwrotów (`P24_FAKE_REFUND`): `auto` (domyślnie lokalnie, zwrot potwierdza się sam przez kolejkę), `manual` (testy, potwierdzenie z zewnątrz), `reject` (bramka odrzuca).
+- Numer zamówienia: `CP-{rrmmdd}-{6 znaków}` (czas kina). Kwoty w API jako string z 2 miejscami.
+
+**Weryfikacja:** 168 testów (m.in. cała tablica 4.1, 4.3, 5.2 po przypadku, granice 15:00 i 60 min, idempotencja webhooków, 3 próby zwrotu, brak N+1), losowa kolejność testów, **test współbieżności NFR-NIE-01 na 50 osobnych procesach PHP: dokładnie 1 sukces, 49 × 409, zero osieroconych rekordów**, oraz przejście całego procesu na żywo z prawdziwą kolejką (zamówienie → płatność → anulowanie → zwrot → mail).

@@ -81,7 +81,7 @@ Dzielimy PDF na pliki `.md` w `docs/spec/` (repo root), z identyfikatorami wymag
 - Filmy: CRUD na `/api/admin/movies`, przy czym `DELETE` archiwizuje film z seansami (Z12)
 - Seanse: CRUD na `/api/admin/screenings` (kolizje i 15 min przerwy wyłapywane z EXCLUDE i zamieniane na 422; zmiana sali lub godziny przy sprzedanych biletach daje 409), `POST /api/admin/screenings/{id}/cancel` z `confirm: true`
 - Personel: `GET/POST /api/admin/staff`, `POST /api/admin/staff/{id}/deactivate`
-- Zamówienia: `GET /api/admin/orders` (rejestr z płatnościami, zwrotami i alertami), `POST /api/admin/orders/{id}/refund`, `POST /api/admin/refunds/{id}/settle`, `GET /api/admin/ticket-deliveries`, `POST /api/admin/orders/{id}/tickets/resend`
+- Zamówienia: ~~`GET /api/admin/orders`, `POST /api/admin/orders/{id}/refund`, `POST /api/admin/refunds/{id}/settle`~~ (zrobione w fazie 4, bo należą do procesu 5.4), `GET /api/admin/ticket-deliveries`, `POST /api/admin/orders/{id}/tickets/resend`; odwołanie seansu wywołuje `RefundService::handleScreeningCancelled`
 
 ## Faza 7 – 3.0 Doradca AI (FR-AI)
 `AdvisorService`, interfejs `LlmClient` + `FakeLlmClient`, który rekomenduje wyłącznie seanse z aktualnego repertuaru. Historia czatu w cache 24 h (Z9), klucz sesji z nagłówka `X-Chat-Session`.

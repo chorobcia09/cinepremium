@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\PaymentGateway;
 use App\Contracts\PdfRenderer;
 use App\Integrations\Fake\FakePdfRenderer;
+use App\Integrations\Fake\FakePrzelewy24Gateway;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -22,6 +24,15 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Adaptery usług zewnętrznych (NFR-ROZ-01) – sterownik z config/services.php.
+        $this->app->singleton(PaymentGateway::class, fn () => match (config('services.przelewy24.driver')) {
+            'fake' => new FakePrzelewy24Gateway(
+                crc: (string) config('services.przelewy24.crc'),
+                allowedIps: array_values(config('services.przelewy24.allowed_ips')),
+                baseUrl: (string) config('app.url'),
+                refundMode: (string) config('services.przelewy24.fake_refund'),
+            ),
+            default => throw new InvalidArgumentException('Nieobsługiwany sterownik płatności: '.config('services.przelewy24.driver')),
+        });
         $this->app->singleton(PdfRenderer::class, fn () => match (config('services.pdf.driver')) {
             'fake' => new FakePdfRenderer,
             default => throw new InvalidArgumentException('Nieobsługiwany sterownik PDF: '.config('services.pdf.driver')),

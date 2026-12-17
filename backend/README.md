@@ -21,7 +21,9 @@ psql -U postgres -c "CREATE DATABASE cinepremium_test"
 php artisan migrate --seed    # schemat + dane demonstracyjne
 php artisan serve             # API: http://localhost:8000/api, health: /up
 ```
-Procesy w tle (od fazy 4):
+Pełny zakup bez frontendu i bez konta w Przelewy24: sterownik `fake` zwraca w `paymentUrl` adres symulatora strony płatności (`/api/dev/p24/pay/...`), na którym klikasz „Zapłać”. Przykładowy przebieg jest w `../docs/api/frontend-contract.md` (sekcja „Praca lokalna”).
+
+Procesy w tle (potrzebne do maili, zwrotów i wygaszania zamówień):
 ```bash
 php artisan queue:work        # PDF, e-maile, zwroty (NFR-ROZ-02)
 php artisan schedule:work     # wygaszanie zamówień, zamykanie seansów, anonimizacja (co minutę)

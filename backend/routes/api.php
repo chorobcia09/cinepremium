@@ -1,9 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\PaymentNotificationController;
 use App\Http\Controllers\Api\ScreeningController;
+use App\Http\Controllers\Dev\FakeGatewayController;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,3 +42,31 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/me', [AccountController::class, 'destroy']);        // FR-AUTH-14
     });
 });
+
+// 4.0 Rezerwacja i zamówienia – tylko Klient (5.3)
+Route::middleware(['auth:sanctum', 'role:client'])->group(function () {
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order');
+    Route::post('/orders/{order}/payments', [OrderController::class, 'retryPayment'])->whereNumber('order');
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order');
+});
+
+// 5.0 Webhooki Przelewy24 – podpis i adres IP zamiast tokenu (NFR-BEZ-06); bez limitu 60/min (ruch operatora)
+Route::withoutMiddleware(ThrottleRequests::class.':api')->group(function () {
+    Route::post('/payments/p24/notification', [PaymentNotificationController::class, 'payment']);
+    Route::post('/refunds/p24/notification', [PaymentNotificationController::class, 'refund']);
+});
+
+// 5.4 Rejestr zamówień, ręczny zwrot i rozliczenie – tylko Administrator (5.3)
+Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    Route::get('/orders', [AdminOrderController::class, 'index']);
+    Route::post('/orders/{order}/refund', [AdminOrderController::class, 'refund'])->whereNumber('order');
+    Route::post('/refunds/{refund}/settle', [AdminOrderController::class, 'settle'])->whereNumber('refund');
+});
+
+// Symulator strony płatności – wyłącznie sterownik fake poza produkcją
+if (config('services.przelewy24.driver') === 'fake' && ! app()->isProduction()) {
+    Route::get('/dev/p24/pay/{sessionId}', [FakeGatewayController::class, 'show']);
+    Route::post('/dev/p24/pay/{sessionId}', [FakeGatewayController::class, 'pay']);
+}

@@ -29,6 +29,7 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="PAYMENT_DRIVER" value="fake"/>
+        <env name="P24_FAKE_REFUND" value="manual"/>
         <env name="PDF_DRIVER" value="fake"/>
         <env name="LLM_DRIVER" value="fake"/>
         <env name="SESSION_DRIVER" value="array"/>

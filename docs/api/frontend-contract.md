@@ -99,8 +99,60 @@ Rola steruje widokami: `client`, `entry_staff` (tylko skaner), `admin`.
 - Linki z e-maili prowadzą do frontendu: `{FRONTEND_URL}/verify-email?token=…` i `{FRONTEND_URL}/reset-password?token=…`. Frontend odczytuje `token` i wysyła go POST-em do odpowiedniego endpointu.
 - Pobieranie pliku eksportu: `fetch` z tokenem → `blob()` → zapis. Nazwę pliku podaje nagłówek `Content-Disposition`.
 
-### Zamówienia i płatności – Faza 4 🚧
-`POST /orders`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/payments`, `POST /orders/{id}/cancel`
+### Zamówienia i płatności – Faza 4 ✅
+Wszystkie endpointy z tej sekcji wymagają tokenu i roli `client` (admin i bileter dostają 403). Czas płatności liczymy z `paymentDeadline`.
+
+#### Przebieg zakupu (co ma zrobić frontend)
+1. Klient wybiera 1–10 miejsc na planie (`GET /screenings/{id}/seats`, tylko `availability = "free"`). Cenę pokazujemy orientacyjnie z planu, ostateczną kwotę liczy serwer.
+2. `POST /orders` → 201. Jeśli `paymentUrl` jest ustawiony, przekieruj przeglądarkę klienta na ten adres (`window.location.href`). Jeśli `paymentError` jest ustawiony (chwilowy błąd bramki), pokaż podsumowanie zamówienia z przyciskiem „Ponów płatność” (`POST /orders/{id}/payments`).
+3. Po płatności bramka odsyła klienta na `{FRONTEND_URL}/orders/{id}/payment-result`. **Ta trasa musi istnieć we froncie.** Strona pobiera `GET /orders/{id}` i pokazuje wynik (FR-PAY-07). Potwierdzenie z bramki (webhook) może dojść kilka sekund po powrocie klienta, więc przy `status = "pending_payment"` odpytuj `GET /orders/{id}` co 2 s, najwyżej przez 30 s.
+4. Przy `409` z `POST /orders` odśwież plan sali (`GET /screenings/{id}/seats`) i pokaż komunikat z odpowiedzi.
+5. Odliczanie czasu na płatność: `paymentDeadline` (15 min od utworzenia). Pole `expiresAt` (17 min) jest techniczne, po nim zamówienie wygasa.
+
+#### Zamówienie (`Order`) – kształt używany we wszystkich odpowiedziach
+```json
+{ "id": 12, "orderNumber": "CP-261217-QLRB0J", "status": "pending_payment", "statusLabel": "Oczekujące na płatność",
+  "createdAt": "2026-12-17T17:36:19Z", "expiresAt": "2026-12-17T17:53:19Z", "paymentDeadline": "2026-12-17T17:51:19Z",
+  "amountPln": "100.00",
+  "screening": { /* Screening z hall i movie, jak w GET /screenings/{id} */ },
+  "seats": [ { "reservationId": 31, "seatId": 221, "rowLabel": "H", "seatNumber": 3, "zoneCode": "premium",
+               "zoneLabel": "Premium", "unitPricePln": "35.00", "reservationStatus": "reserved" } ],
+  "refundStatus": null, "refundStatusLabel": null,
+  "actions": [ { "code": "retry_payment", "label": "ponów płatność" }, { "code": "cancel", "label": "anuluj" } ] }
+```
+- `actions` to gotowa lista przycisków (`retry_payment`, `cancel`, `download_tickets`). Nie licz ich po stronie frontendu.
+- `refundStatus`: `ordered` (Zlecony), `completed` (Zrealizowany), `failed` (Nieudany) lub `null`.
+- Statusy zamówienia (`status` → `statusLabel`): `pending_payment` Oczekujące na płatność · `cancelled_before_payment` Anulowane przed płatnością · `expired` Wygasłe · `paid` Opłacone · `late_payment_refund` Spóźniona wpłata – do zwrotu · `cancelled_refund_ordered` Anulowane (Zwrot zlecony) · `refund_completed` Zwrot zrealizowany · `refund_failed` Zwrot nieudany · `completed` Zrealizowane.
+
+| Metoda i ścieżka | Body | Wynik |
+|---|---|---|
+| `POST /orders` | `{ "screeningId": 19, "seatIds": [221, 222] }` | **201** `{data: {order: Order, paymentUrl: string\|null, paymentError: string\|null}}` · 404 `Seans nie został znaleziony` · 409 `Jedno lub więcej wybranych miejsc jest już zajętych!` · 422 błędny wybór (`message` + `errors`) · 500 `Wystąpił błąd podczas składania rezerwacji` |
+| `GET /orders` | – | 200 `{data: [Order]}` własne, od najnowszych (FR-RES-12) |
+| `GET /orders/{id}` | – | 200 `{data: Order}` · 403 cudze · 404 |
+| `POST /orders/{id}/payments` | – | **201** `{data: {order, paymentUrl, paymentError}}` (nowa próba płatności) · 409 minęło 15 min albo inny status · 403 · 404 |
+| `POST /orders/{id}/cancel` | – | 200 `{data: {orderNumber, status, statusLabel}}` · 409 `Anulowanie tego zamówienia jest niedozwolone.` · 403 · 404 |
+
+Komunikaty 422 z `POST /orders` (`message`): `Rezerwacja na ten seans jest niemożliwa.` (seans odwołany lub rozpoczęty) · `Wybierz od 1 do 10 miejsc.` · `To samo miejsce nie może wystąpić w zamówieniu więcej niż raz.` · `Wybrano miejsca niedostępne w sprzedaży online dla tego seansu.` (miejsce z innej sali, z puli kasowej, wyłączone lub nieistniejące). Błędy typu pól (`screeningId`, `seatIds.0`) mają `errors`.
+
+Zasady anulowania: zamówienie `pending_payment` można anulować zawsze. Zamówienie `paid` najpóźniej 60 minut przed seansem, o ile żaden bilet nie został zeskanowany. Po anulowaniu opłaconego zwrot realizuje się automatycznie, a status przechodzi `cancelled_refund_ordered` → `refund_completed` (klient dostaje e-mail).
+
+#### Administrator (rola `admin`)
+| Metoda i ścieżka | Wynik |
+|---|---|
+| `GET /admin/orders?perPage=25&page=1` | 200 `{data: [RegistryOrder], links, meta, alerts: [{refundId, orderNumber, reason, attemptCount}]}` – rejestr od najnowszych, z płatnościami i zwrotami (bez danych osobowych klienta, tylko `userId`). `alerts` to zwroty `failed` |
+| `POST /admin/orders/{id}/refund` | 200 `{data: {orderNumber, status, statusLabel}}` ręczny zwrot · 409 `Zamówienie nie jest opłacone.` · 404 |
+| `POST /admin/refunds/{id}/settle` | 200 `{data: {refundId, status, statusLabel, completedAt}}` · 409 `Zwrot nie ma statusu Nieudany.` · 404 |
+
+`RegistryOrder`: `id, orderNumber, userId, screeningId, status, statusLabel, createdAt, expiresAt, amountPln, payments: [{id, p24SessionId, p24OrderId, amountPln, status, statusLabel, createdAt, approvedAt, notificationCount, refund: {id, reason, reasonLabel, status, statusLabel, p24RefundId, attemptCount, completedAt} | null}]`.
+
+#### Webhooki Przelewy24 (nie dla frontendu)
+`POST /payments/p24/notification` i `POST /refunds/p24/notification`: bez tokenu, tylko z podpisem SHA-384 i z adresów IP operatora; zawsze 200 dla poprawnych (także powtórzonych), 400 dla błędnych. Szczegóły w `docs/dev/progress.md` (faza 4).
+
+#### Praca lokalna bez prawdziwej bramki
+- Sterownik `fake`: `paymentUrl` wskazuje na **symulator** (`GET /api/dev/p24/pay/{sessionId}`) z przyciskami „Zapłać” i „Rezygnuję”. „Zapłać” wykonuje to samo, co webhook, i przekierowuje na `payment-result`. Symulator działa tylko ze sterownikiem fake poza produkcją.
+- Czekanie ponad 15 minut przed „Zapłać” pokazuje ścieżkę spóźnionej wpłaty (automatyczny zwrot i status `refund_completed`).
+- Maile (bilety w fazie 5, zwroty, reset hasła) i zwroty idą przez kolejkę, więc uruchom `php artisan queue:work`. Maile trafiają do `storage/logs/laravel.log`.
+- Wygaszanie nieopłaconych zamówień (po 17 min) robi harmonogram: `php artisan schedule:work` albo ręcznie `php artisan orders:expire`.
 
 ### Bilety i wejście – Faza 5 🚧
 `GET /tickets?scope=active|history`, `GET /orders/{id}/tickets/pdf`, `POST /orders/{id}/tickets/resend`, `GET /entry/screenings`, `POST /entry/verify`, `POST /entry/admit`
@@ -121,7 +173,8 @@ Rola steruje widokami: `client`, `entry_staff` (tylko skaner), `admin`.
 | `GET /movies/{id}/shows` | `GET /movies/{id}/screenings` | encja Screening (5.3) |
 | `GET /shows/{id}/seats` | `GET /screenings/{id}/seats` | ścieżka z dokumentacji 5.3 |
 | `POST /login`, `/logout` | `POST /auth/login`, `/auth/logout` | grupa auth |
-| `POST /reservations` | `POST /orders` | ścieżka z dokumentacji 5.3; zamówienie zaczyna jako `pending_payment` i zwraca `paymentUrl` |
+| `POST /reservations` `{showId, seatIds}` | `POST /orders` `{screeningId, seatIds}` | ścieżka z dokumentacji 5.3. Zamówienie **nie jest już od razu opłacone**: zaczyna jako `pending_payment`, a frontend przekierowuje klienta na `paymentUrl` i obsługuje trasę `/orders/{id}/payment-result` |
+| Cena z `PRICE_LIST` na froncie | `pricePln` z planu sali, kwota z `amountPln` zamówienia | NFR-BEZ-05, FR-ADM-02 |
 | `GET /user/tickets/active` | `GET /tickets?scope=active` | |
 | Movie: `rate`, `duration`, `heroUrl`, `posterUrl`… | `rating`, `durationMin`, `featuredImageUrl`, `posterUrl`, `bannerUrl`, `trailerUrl`, `releaseDate` | kolumny z 2.4.4 |
 | Show: `startDate`, `endDate` | Screening: `startsAt`, `endsAt`, `hall { id, name }` | |
