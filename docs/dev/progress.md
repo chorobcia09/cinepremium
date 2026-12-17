@@ -9,7 +9,7 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 | 1 | Fundament: schemat PostgreSQL, enumy, modele, maszyna stanów, infrastruktura HTTP, seedery | ✅ | `afb6ead`, `50c122d` |
 | 2 | 2.0 Repertuar, sale i pula (publiczne) | ✅ | `b472918` |
 | 3 | 1.0 Konta i prawa RODO | ✅ | `36b081c` |
-| 4 | 4.0 Rezerwacje i 5.0 Płatności | ✅ | (ten commit) |
+| 4 | 4.0 Rezerwacje i 5.0 Płatności | ✅ | `8eb6f2d` |
 | 5 | 6.0 Bilety PDF i kontrola QR | ⏳ | |
 | 6 | Panel administratora | ⏳ | |
 | 7 | 3.0 Doradca AI | ⏳ | |
