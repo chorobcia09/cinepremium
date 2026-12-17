@@ -26,10 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up', // NFR-NIE-09
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->api(prepend: [
-            AssignRequestId::class,
-            ForceJsonResponse::class,
-        ]);
+        $middleware->prepend(AssignRequestId::class); // NFR-NIE-09: każda odpowiedź, także 404 spoza tras
+        $middleware->api(prepend: [ForceJsonResponse::class]);
         $middleware->throttleApi(); // NFR-BEZ-09: 60 żądań/min (limiter „api” w AppServiceProvider)
         $middleware->alias(['role' => EnsureRole::class]);
         $middleware->redirectGuestsTo(fn () => null);

@@ -90,9 +90,10 @@ return new class extends Migration
         DB::statement('ALTER TABLE screenings ADD CONSTRAINT screenings_status_check CHECK (status IN ('.ScreeningStatus::sqlList().'))');
         // FR-ADM-04, Z13: przedziały [starts_at, ends_at + 15 min] Zaplanowanych seansów jednej sali nie mogą się nakładać.
         // Koniec przedziału otwarty, więc seans zaczynający się dokładnie 15 min po końcu poprzedniego jest dozwolony (minimalna przerwa 15 min).
+        // Przedział liczony w UTC (AT TIME ZONE 'UTC'), bo wyrażenie indeksu musi być IMMUTABLE, a timestamptz + interval nim nie jest.
         DB::statement("ALTER TABLE screenings ADD CONSTRAINT screenings_no_overlap EXCLUDE USING gist (
             hall_id WITH =,
-            tstzrange(starts_at, ends_at + interval '15 minutes', '[)') WITH &&
+            tsrange(starts_at AT TIME ZONE 'UTC', (ends_at AT TIME ZONE 'UTC') + interval '15 minutes', '[)') WITH &&
         ) WHERE (status = '".ScreeningStatus::Scheduled->value."')");
     }
 

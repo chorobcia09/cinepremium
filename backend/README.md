@@ -4,7 +4,7 @@ Laravel 12 · PHP ≥ 8.2 · PostgreSQL · Sanctum (tokeny Bearer, 24 h).
 Specyfikacja: [`../docs/spec`](../docs/spec/00-index.md) · kontrakt dla frontendu: [`../docs/api/frontend-contract.md`](../docs/api/frontend-contract.md) · zasady pracy: [`CLAUDE.md`](CLAUDE.md).
 
 ## Wymagania
-- PHP ≥ 8.2 z rozszerzeniami `pdo_pgsql` i `pgsql`. W XAMPP: w `C:\xampp\php\php.ini` odkomentuj `extension=pdo_pgsql` i `extension=pgsql`.
+- PHP 8.2–8.4 (Laravel 12 nie wspiera jeszcze PHP 8.6) z rozszerzeniami `pdo_pgsql` i `pgsql`. W XAMPP: w `C:\xampp\php\php.ini` odkomentuj `extension=pdo_pgsql` i `extension=pgsql`.
 - PostgreSQL ≥ 14. Rozszerzenie `btree_gist` jest w standardowej instalacji i tworzy je migracja.
 - Composer 2.
 

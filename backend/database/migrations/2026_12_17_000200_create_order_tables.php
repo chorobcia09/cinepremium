@@ -57,7 +57,7 @@ return new class extends Migration
         DB::statement('ALTER TABLE order_status_history ADD CONSTRAINT osh_changed_by_check CHECK (changed_by IN ('.ChangeSource::sqlList().'))');
         // Z14: wpisy historii są tylko dopisywane.
         DB::unprepared(<<<'SQL'
-            CREATE FUNCTION order_status_history_append_only() RETURNS trigger AS $$
+            CREATE OR REPLACE FUNCTION order_status_history_append_only() RETURNS trigger AS $$
             BEGIN
                 RAISE EXCEPTION 'order_status_history is append-only (Z14)';
             END;
@@ -85,7 +85,7 @@ return new class extends Migration
         DB::statement('ALTER TABLE payments ADD CONSTRAINT payments_notification_count_check CHECK (notification_count BETWEEN 0 AND 999)');
         // NFR-BEZ-05: amount_pln jest niezmienna po zapisie.
         DB::unprepared(<<<'SQL'
-            CREATE FUNCTION payments_amount_immutable() RETURNS trigger AS $$
+            CREATE OR REPLACE FUNCTION payments_amount_immutable() RETURNS trigger AS $$
             BEGIN
                 IF NEW.amount_pln <> OLD.amount_pln THEN
                     RAISE EXCEPTION 'payments.amount_pln is immutable (NFR-BEZ-05)';

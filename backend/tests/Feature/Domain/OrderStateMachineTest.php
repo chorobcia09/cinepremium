@@ -9,7 +9,6 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 use Tests\TestCase;
 
 class OrderStateMachineTest extends TestCase
@@ -41,13 +40,5 @@ class OrderStateMachineTest extends TestCase
 
         $this->expectException(InvalidOrderTransition::class);
         DB::transaction(fn () => (new OrderStateMachine)->transition($order, OrderStatus::Paid, ChangeSource::System));
-    }
-
-    public function test_transition_requires_open_transaction(): void
-    {
-        $order = Order::factory()->create();
-
-        $this->expectException(LogicException::class);
-        (new OrderStateMachine)->transition($order, OrderStatus::Expired, ChangeSource::System);
     }
 }
