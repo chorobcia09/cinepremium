@@ -26,7 +26,7 @@ Pełny zakup bez frontendu i bez konta w Przelewy24: sterownik `fake` zwraca w `
 Procesy w tle (potrzebne do maili, zwrotów i wygaszania zamówień):
 ```bash
 php artisan queue:work        # PDF, e-maile, zwroty (NFR-ROZ-02)
-php artisan schedule:work     # wygaszanie zamówień, zamykanie seansów, anonimizacja (co minutę)
+php artisan schedule:work     # wygaszanie zamówień, wygasanie biletów, brakujące bilety, anonimizacja (co minutę)
 ```
 
 ## Konta demonstracyjne (hasło: `Haslo1234`)

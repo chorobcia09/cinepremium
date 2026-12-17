@@ -14,6 +14,7 @@ use App\Models\Reservation;
 use App\Models\Screening;
 use App\Models\Seat;
 use App\Models\User;
+use App\Services\Ticket\TicketService;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -81,6 +82,19 @@ trait BuildsOrders
             'approved_at' => $paymentStatus === PaymentStatus::Approved ? $createdAt->addMinutes(5) : null,
             'notification_count' => $paymentStatus === PaymentStatus::Approved ? 1 : 0,
         ]);
+
+        return $order;
+    }
+
+    /**
+     * Opłacone zamówienie z wystawionymi biletami (przez prawdziwy TicketService).
+     *
+     * @param  list<int>  $seatIds
+     */
+    protected function paidOrderWithTickets(User $user, Screening $screening, array $seatIds): Order
+    {
+        $order = $this->makeOrder(OrderStatus::Paid, $user, $screening, $seatIds);
+        app(TicketService::class)->issueTickets($order->id);
 
         return $order;
     }

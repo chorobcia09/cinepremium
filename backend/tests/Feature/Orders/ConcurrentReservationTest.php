@@ -8,9 +8,9 @@ use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use App\Models\Reservation;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\BuildsOrders;
+use Tests\Support\RunsParallelProcesses;
 use Tests\TestCase;
 
 /**
@@ -21,18 +21,17 @@ use Tests\TestCase;
 #[Group('concurrency')]
 class ConcurrentReservationTest extends TestCase
 {
-    use BuildsOrders;
+    use BuildsOrders, RunsParallelProcesses;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate', ['--force' => true])->assertSuccessful();
-        $this->cleanDatabase();
+        $this->prepareCommittedDatabase();
     }
 
     protected function tearDown(): void
     {
-        $this->cleanDatabase();   // nie zostawiamy danych, na których potknęłyby się testy z RefreshDatabase
+        $this->cleanCommittedDatabase();
         parent::tearDown();
     }
 
@@ -43,54 +42,10 @@ class ConcurrentReservationTest extends TestCase
         $seatId = $this->seatIds($screening, 1)[0];
         $users = User::factory()->count($count)->create();
 
-        $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'cp_conc_'.uniqid();
-        mkdir($dir);
-        $env = array_merge(getenv(), [
-            'APP_ENV' => 'testing',
-            'DB_CONNECTION' => 'pgsql',
-            'DB_DATABASE' => config('database.connections.pgsql.database'),
-            'CACHE_STORE' => 'array',
-            'QUEUE_CONNECTION' => 'sync',
-            'MAIL_MAILER' => 'array',
-            'SESSION_DRIVER' => 'array',
-            'PAYMENT_DRIVER' => 'fake',
-            'P24_FAKE_REFUND' => 'manual',
-        ]);
-
-        $processes = [];
-        foreach ($users as $i => $user) {
-            $command = [PHP_BINARY, base_path('tests/Support/concurrent_order.php'), (string) $user->id, (string) $screening->id, (string) $seatId, $dir, (string) $i];
-            $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path(), $env);
-            $this->assertIsResource($process, 'Nie udało się uruchomić procesu potomnego.');
-            $processes[] = [$process, $pipes];
-        }
-
-        // Czekamy aż wszystkie procesy wystartują, potem zwalniamy je jednocześnie.
-        $deadline = microtime(true) + 120;
-        while (count(glob($dir.DIRECTORY_SEPARATOR.'ready-*')) < $count) {
-            foreach ($processes as [$process]) {
-                if (! proc_get_status($process)['running'] && count(glob($dir.DIRECTORY_SEPARATOR.'ready-*')) < $count) {
-                    $this->fail('Proces potomny zakończył się przed startem: '.$this->drain($processes));
-                }
-            }
-            if (microtime(true) > $deadline) {
-                $this->fail('Procesy potomne nie wystartowały w czasie.');
-            }
-            usleep(50_000);
-        }
-        touch($dir.DIRECTORY_SEPARATOR.'go');
-
-        $results = [];
-        foreach ($processes as [$process, $pipes]) {
-            $output = stream_get_contents($pipes[1]);
-            $errors = stream_get_contents($pipes[2]);
-            fclose($pipes[1]);
-            fclose($pipes[2]);
-            proc_close($process);
-            $results[] = json_decode((string) $output, true) ?? ['ok' => false, 'status' => 0, 'error' => trim($errors.$output)];
-        }
-        array_map('unlink', glob($dir.DIRECTORY_SEPARATOR.'*'));
-        rmdir($dir);
+        $results = $this->runInParallel(
+            'concurrent_order.php',
+            $users->map(fn (User $u) => [(string) $u->id, (string) $screening->id, (string) $seatId])->all(),
+        );
 
         $winners = array_filter($results, fn ($r) => $r['ok']);
         $losers = array_filter($results, fn ($r) => ! $r['ok']);
@@ -108,23 +63,5 @@ class ConcurrentReservationTest extends TestCase
         $this->assertSame(1, Reservation::count());
         $this->assertSame(1, Payment::count());
         $this->assertSame(1, OrderStatusHistory::count());
-    }
-
-    /** @param list<array{0: resource, 1: array}> $processes */
-    private function drain(array $processes): string
-    {
-        $text = '';
-        foreach ($processes as [, $pipes]) {
-            stream_set_blocking($pipes[2], false);
-            $text .= (string) stream_get_contents($pipes[2]).(string) stream_get_contents($pipes[1]);
-        }
-
-        return substr($text, 0, 1500);
-    }
-
-    private function cleanDatabase(): void
-    {
-        // pricing_zones (dane startowe z migracji) zostają; reszta modelu domenowego jest czyszczona kaskadowo.
-        DB::statement('TRUNCATE TABLE users, halls, movies, analytics_events, personal_access_tokens, jobs, failed_jobs, cache, cache_locks RESTART IDENTITY CASCADE');
     }
 }

@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
+use App\Http\Controllers\Api\Admin\AdminTicketDeliveryController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\EntryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentNotificationController;
 use App\Http\Controllers\Api\ScreeningController;
+use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Dev\FakeGatewayController;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +55,18 @@ Route::middleware(['auth:sanctum', 'role:client'])->group(function () {
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order');
 });
 
+// 6.0 Bilety PDF i kontrola QR
+Route::middleware(['auth:sanctum', 'role:client'])->get('/tickets', [TicketController::class, 'index']);   // FR-TCK-01…05
+Route::middleware(['auth:sanctum', 'role:client,admin'])->group(function () {                              // ŻĄDANIE BILETÓW: Klient własne, Administrator dowolne
+    Route::get('/orders/{order}/tickets/pdf', [TicketController::class, 'pdf'])->whereNumber('order');
+    Route::post('/orders/{order}/tickets/resend', [TicketController::class, 'resend'])->whereNumber('order');
+});
+Route::prefix('entry')->middleware(['auth:sanctum', 'role:entry_staff'])->group(function () {              // skaner: tylko Obsługa wejścia (NFR-BEZ-07)
+    Route::get('/screenings', [EntryController::class, 'screenings']);
+    Route::post('/verify', [EntryController::class, 'verify']);
+    Route::post('/admit', [EntryController::class, 'admit']);
+});
+
 // 5.0 Webhooki Przelewy24 – podpis i adres IP zamiast tokenu (NFR-BEZ-06); bez limitu 60/min (ruch operatora)
 Route::withoutMiddleware(ThrottleRequests::class.':api')->group(function () {
     Route::post('/payments/p24/notification', [PaymentNotificationController::class, 'payment']);
@@ -60,6 +75,7 @@ Route::withoutMiddleware(ThrottleRequests::class.':api')->group(function () {
 
 // 5.4 Rejestr zamówień, ręczny zwrot i rozliczenie – tylko Administrator (5.3)
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    Route::get('/ticket-deliveries', [AdminTicketDeliveryController::class, 'index']);   // 6.0 STATUS WYSYŁEK (FR-ADM-05)
     Route::get('/orders', [AdminOrderController::class, 'index']);
     Route::post('/orders/{order}/refund', [AdminOrderController::class, 'refund'])->whereNumber('order');
     Route::post('/refunds/{refund}/settle', [AdminOrderController::class, 'settle'])->whereNumber('refund');

@@ -143,6 +143,8 @@ Zasady anulowania: zamówienie `pending_payment` można anulować zawsze. Zamów
 | `POST /admin/orders/{id}/refund` | 200 `{data: {orderNumber, status, statusLabel}}` ręczny zwrot · 409 `Zamówienie nie jest opłacone.` · 404 |
 | `POST /admin/refunds/{id}/settle` | 200 `{data: {refundId, status, statusLabel, completedAt}}` · 409 `Zwrot nie ma statusu Nieudany.` · 404 |
 
+| `GET /admin/ticket-deliveries?status=pending\|sent\|error&perPage=` | 200 `{data: [{orderId, orderNumber, deliveries: [{id, status, statusLabel, attemptCount, nextAttemptAt, sentAt, errorCode}]}], links, meta}` – statusy wysyłki e-maili z biletami (FR-ADM-05); ponowną wysyłkę zleca `POST /orders/{id}/tickets/resend` |
+
 `RegistryOrder`: `id, orderNumber, userId, screeningId, status, statusLabel, createdAt, expiresAt, amountPln, payments: [{id, p24SessionId, p24OrderId, amountPln, status, statusLabel, createdAt, approvedAt, notificationCount, refund: {id, reason, reasonLabel, status, statusLabel, p24RefundId, attemptCount, completedAt} | null}]`.
 
 #### Webhooki Przelewy24 (nie dla frontendu)
@@ -154,11 +156,50 @@ Zasady anulowania: zamówienie `pending_payment` można anulować zawsze. Zamów
 - Maile (bilety w fazie 5, zwroty, reset hasła) i zwroty idą przez kolejkę, więc uruchom `php artisan queue:work`. Maile trafiają do `storage/logs/laravel.log`.
 - Wygaszanie nieopłaconych zamówień (po 17 min) robi harmonogram: `php artisan schedule:work` albo ręcznie `php artisan orders:expire`.
 
-### Bilety i wejście – Faza 5 🚧
-`GET /tickets?scope=active|history`, `GET /orders/{id}/tickets/pdf`, `POST /orders/{id}/tickets/resend`, `GET /entry/screenings`, `POST /entry/verify`, `POST /entry/admit`
+### Bilety i wejście – Faza 5 ✅
+Bilety powstają automatycznie po opłaceniu zamówienia (kilka sekund po webhooku, przez kolejkę). Do tego czasu `GET /tickets` jest puste, a `GET /orders/{id}/tickets/pdf` zwraca 409.
+
+#### Bilet (`Ticket`)
+```json
+{ "id": 7, "ticketCode": "TK-CB6Y4-HVEM5", "qrContent": "CPTK1.TK-CB6Y4-HVEM5",
+  "status": "active", "statusLabel": "Aktywny", "scannedAt": null,
+  "orderId": 1, "orderNumber": "CP-261217-P1PBEF",
+  "movie": { "id": 1, "title": "Echo nad Wisłą", "posterUrl": "…", "durationMin": 128 },
+  "hall": { "id": 3, "name": "Sala 3 – VIP" }, "screeningId": 19,
+  "startsAt": "2026-12-17T19:00:00Z", "endsAt": "2026-12-17T21:08:00Z",
+  "seat": { "id": 221, "rowLabel": "A", "seatNumber": 1, "zoneCode": "vip", "zoneLabel": "VIP" } }
+```
+- **Kod QR rysuj po stronie frontendu z `qrContent`** (np. biblioteką `qrcode`), a obok pokaż `ticketCode` do wpisania ręcznie. Czasy w UTC, wyświetlaj w Europe/Warsaw.
+- Statusy: `active` Aktywny · `used` Wykorzystany · `expired` Wygasły · `cancelled` Anulowany.
+
+| Metoda i ścieżka | Dostęp | Wynik |
+|---|---|---|
+| `GET /tickets?scope=active&perPage=25&page=1` | Klient | 200 `{data: [Ticket], links, meta}`. `scope=active` (domyślnie): bilety Aktywne opłaconych zamówień na seanse, które się jeszcze nie skończyły, **rosnąco wg startu seansu**. `scope=history`: wykorzystane, wygasłe, anulowane i na zakończone seanse, od najnowszych · 422 zły `scope` |
+| `GET /orders/{id}/tickets/pdf` | Klient (własne), Administrator (dowolne) | 200 plik PDF (`Content-Disposition: attachment`) · 403 cudze · 404 · 409 `Zamówienie nie ma jeszcze biletów.` |
+| `POST /orders/{id}/tickets/resend` | Klient (własne), Administrator (dowolne) | **202** `{data: {deliveryId, status, statusLabel}}` ponowna wysyłka e-maila · 403 · 404 · 409 jak wyżej |
+
+PDF pobierz przez `fetch` z nagłówkiem `Authorization`, potem `blob()` i zapis. Nazwa pliku jest w `Content-Disposition`. Plik zawiera wszystkie bilety zamówienia. Bilety nieaktywne mają dopisek „BILET NIEWAŻNY – {status}”. Godziny w PDF są w czasie kina.
+
+#### Skaner obsługi wejścia (rola `entry_staff`, inne role dostają 403)
+Dwa kroki, zgodnie z FR-TCK-09: **sprawdź**, pokaż komunikat, po potwierdzeniu bileterem **wpuść**.
+
+| Metoda i ścieżka | Body | Wynik |
+|---|---|---|
+| `GET /entry/screenings` | – | 200 `{data: [{id, movieTitle, hall: {id, name}, startsAt, endsAt}]}` dzisiejsze seanse (doba w Europe/Warsaw), od najwcześniejszego |
+| `POST /entry/verify` | `{ "screeningId": 19, "code": "…" }` | 200 wynik (poniżej), **nie zmienia** biletu |
+| `POST /entry/admit` | to samo | 200 wynik; przy `valid` bilet staje się `used` |
+
+`code` to **treść zeskanowanego QR** (`CPTK1.TK-…`) albo kod wpisany ręcznie (wielkość liter, spacje i myślniki nie mają znaczenia). Wynik:
+```json
+{ "data": { "result": "valid", "label": "Ważny – wpuść na salę", "ticketCode": "TK-CB6Y4-HVEM5",
+            "seat": { "rowLabel": "A", "seatNumber": 1, "zoneCode": "vip", "zoneLabel": "VIP" }, "scannedAt": null } }
+```
+- `result`: `valid` „Ważny – wpuść na salę” · `used` „Już wykorzystany” (z `scannedAt`) · `invalid` „Nieważny lub na inny seans” (bez `seat` i `ticketCode`). To **zawsze HTTP 200**, komunikat pokaż z `label`.
+- Gdy dwa stanowiska skanują ten sam bilet naraz, wpuszcza tylko jedno, a drugie dostaje `used` z czasem pierwszego skanu.
+- Limit API to 60 żądań na minutę na konto. Jedna osoba to 2 żądania (sprawdź + wpuść).
 
 ### Panel administratora – Faza 6 🚧
-`/admin/halls`, `/admin/pricing-zones`, `/admin/movies`, `/admin/screenings`, `/admin/staff`, `/admin/orders`, `/admin/refunds/{id}/settle`, `/admin/ticket-deliveries`
+`/admin/halls`, `/admin/pricing-zones`, `/admin/movies`, `/admin/screenings`, `/admin/staff` (rejestr zamówień, zwroty i wysyłki biletów są już gotowe, patrz wyżej)
 
 ### Doradca AI – Faza 7 🚧
 `POST /advisor/messages` (SSE), `DELETE /advisor/session`
@@ -175,7 +216,7 @@ Zasady anulowania: zamówienie `pending_payment` można anulować zawsze. Zamów
 | `POST /login`, `/logout` | `POST /auth/login`, `/auth/logout` | grupa auth |
 | `POST /reservations` `{showId, seatIds}` | `POST /orders` `{screeningId, seatIds}` | ścieżka z dokumentacji 5.3. Zamówienie **nie jest już od razu opłacone**: zaczyna jako `pending_payment`, a frontend przekierowuje klienta na `paymentUrl` i obsługuje trasę `/orders/{id}/payment-result` |
 | Cena z `PRICE_LIST` na froncie | `pricePln` z planu sali, kwota z `amountPln` zamówienia | NFR-BEZ-05, FR-ADM-02 |
-| `GET /user/tickets/active` | `GET /tickets?scope=active` | |
+| `GET /user/tickets/active` `{success, data: [{reservation_id, movie_title, seat_row, …}]}` | `GET /tickets?scope=active` `{data: [Ticket], links, meta}` | pola w camelCase, kod QR i kod biletu, paginacja; pełna lista pól w sekcji „Bilety i wejście” |
 | Movie: `rate`, `duration`, `heroUrl`, `posterUrl`… | `rating`, `durationMin`, `featuredImageUrl`, `posterUrl`, `bannerUrl`, `trailerUrl`, `releaseDate` | kolumny z 2.4.4 |
 | Show: `startDate`, `endDate` | Screening: `startsAt`, `endsAt`, `hall { id, name }` | |
 | Seat: `row`, `spot`, `type`, `is_available` | `rowLabel`, `seatNumber`, `gridRow`, `gridColumn`, `zoneCode`, `pricePln`, `availability` | układ siatki, strefy, pula |

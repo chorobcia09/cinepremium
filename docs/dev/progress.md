@@ -10,7 +10,7 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 | 2 | 2.0 Repertuar, sale i pula (publiczne) | ✅ | `b472918` |
 | 3 | 1.0 Konta i prawa RODO | ✅ | `36b081c` |
 | 4 | 4.0 Rezerwacje i 5.0 Płatności | ✅ | `8eb6f2d` |
-| 5 | 6.0 Bilety PDF i kontrola QR | ⏳ | |
+| 5 | 6.0 Bilety PDF i kontrola QR | ✅ | (ten commit) |
 | 6 | Panel administratora | ⏳ | |
 | 7 | 3.0 Doradca AI | ⏳ | |
 | 8 | 7.0 Analityka i KPI | ⏳ | |
@@ -86,3 +86,21 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 - Numer zamówienia: `CP-{rrmmdd}-{6 znaków}` (czas kina). Kwoty w API jako string z 2 miejscami.
 
 **Weryfikacja:** 168 testów (m.in. cała tablica 4.1, 4.3, 5.2 po przypadku, granice 15:00 i 60 min, idempotencja webhooków, 3 próby zwrotu, brak N+1), losowa kolejność testów, **test współbieżności NFR-NIE-01 na 50 osobnych procesach PHP: dokładnie 1 sukces, 49 × 409, zero osieroconych rekordów**, oraz przejście całego procesu na żywo z prawdziwą kolejką (zamówienie → płatność → anulowanie → zwrot → mail).
+
+## Faza 5 – bilety PDF i kontrola QR
+**Zrobione:** `TicketService` (wystawianie, wysyłka z ponowieniami, anulowanie, wygaszanie, lista, PDF, ponowna wysyłka, statusy wysyłek) i `EntryControlService` (lista seansów, weryfikacja i wejście), słuchacze `OrderPaid` i `OrderCancelled`, `SendTicketsJob`, `TicketMaintenanceJob` (co minutę), mail `TicketsMail` z załącznikiem PDF i podsumowaniem, 7 endpointów (bilety klienta, PDF, ponowna wysyłka, skaner, wysyłki admina).
+
+**Decyzje i odstępstwa (poza tym, co wprost mówi dokumentacja):**
+- **Kody:** `ticket_code` = `TK-XXXXX-XXXXX` (alfabet bez 0/O/1/I, ok. 50 bitów entropii), treść QR = `CPTK1.` + kod, w bazie tylko `qr_code_hash` = SHA-256 treści (jak w słowniku). Treść jest wyliczana z kodu, więc PDF da się odtworzyć w każdej chwili, a ważność QR nie zależy od klucza aplikacji. Kod wpisany ręcznie jest normalizowany (wielkość liter, spacje, myślniki).
+- **Wystawianie biletów jest odporne na awarie:** słuchacz `OrderPaid` jest kolejkowany z ponowieniami (10 s, 1, 5, 15 min), blokuje wiersz `Order` (zasada kolejności blokad) i jest idempotentny. Dodatkowo `tickets:maintain` co minutę wystawia brakujące bilety opłaconym zamówieniom na seanse, które się nie skończyły. Dzięki temu ani zerwany webhook, ani padnięty worker nie zostawią opłaconego zamówienia bez biletów.
+- **Weryfikacja dwuetapowa** (FR-TCK-09): `verify` nic nie zmienia, `admit` robi `UPDATE … WHERE status = 'active'`. Przy wyścigu przegrany dostaje wynik „Już wykorzystany” z czasem pierwszego skanu (A4). Czas skanu zwracamy z bazy (zaokrąglony do sekundy), więc wszystkie stanowiska widzą to samo.
+- **Rozszerzenie tablicy 6.0 (defensywne):** bilet Aktywny jest nieważny, jeśli zamówienie nie jest Opłacone albo seans już się skończył, nawet gdy harmonogram jeszcze nie zapisał nowego statusu. To samo zasada na liście „Moje bilety” (zakończony seans trafia do historii od razu, nie po minucie).
+- Dla biletu na **inny seans** i dla nieznanego kodu odpowiedź jest taka sama i nie ujawnia danych cudzego biletu.
+- **Ponowienia wysyłki (NFR-NIE-08):** pierwsza próba plus 3 ponowienia po 1, 5 i 15 min, potem `Błąd`. Ponawianie planuje serwis (opóźnione zadanie plus `next_attempt_at`), a próby liczy `attempt_count`. Bilety zostają Aktywne. Wysyłka do konta nieaktywnego lub zanonimizowanego kończy się od razu błędem `no_recipient`, bez ponowień. Nie ma osobnego „strażnika” dla zadań zgubionych przez kolejkę, bo `TicketDelivery` nie ma daty utworzenia (zgodnie z 2.4.4).
+- **PDF:** widok Blade `pdf.tickets` renderowany przez adapter. Czasy w PDF i mailu są w czasie kina (Europe/Warsaw), API zwraca UTC. Sterownik fake wypisuje treść kodu QR tekstem. **Obraz QR ≥ 35 mm (NFR-UZY-07) dojdzie z prawdziwym generatorem PDF w fazie 9** (widok jest już przygotowany). PDF zawiera wszystkie bilety zamówienia, a nieaktywne są oznaczone „BILET NIEWAŻNY”.
+- **Role:** PDF i ponowną wysyłkę obsługuje ten sam endpoint dla Klienta (tylko własne) i Administratora (dowolne), zgodnie z „ŻĄDANIE BILETÓW” w PSPEC. Skaner jest wyłącznie dla roli Obsługa wejścia (NFR-BEZ-07), Administrator go nie używa.
+- **Z fazy 6 przeniesione tutaj:** `GET /admin/ticket-deliveries` i ponowna wysyłka (oba należą do procesu 6.0). W fazie 6 zostają sale, cennik, filmy, seanse i personel.
+- Lista dzisiejszych seansów obejmuje wszystkie Zaplanowane seanse bieżącej doby kina (także już rozpoczęte), granice doby liczone w Europe/Warsaw.
+- Zdarzenia `PurchaseStarted` i zdarzenie opłacenia nadal czekają na fazę 8 (analityka).
+
+**Weryfikacja:** 212 testów w obu kolejnościach (m.in. cała tablica 6.0, granice doby kina, ponowienia 1/5/15 min, idempotencja sygnału, PDF i maila, bilety anulowane przez sygnał), **test równoległego skanu: 10 procesów PHP skanuje ten sam bilet, dokładnie 1 wpuszczenie, reszta „Już wykorzystany”**, test rezerwacji z fazy 4 nadal przechodzi na wspólnym mechanizmie procesów równoległych, oraz przebieg na żywo z prawdziwą kolejką (płatność → worker wystawia bilety i wysyła mail z PDF → skaner → zablokowane anulowanie po wejściu).
