@@ -16,17 +16,60 @@ Bazowy URL: `http://localhost:8000/api` (konfigurowalny). Ten plik jest aktualiz
 
 ## Endpointy
 
-### Repertuar (publiczne) – Faza 2 🚧
-| Metoda | Ścieżka | Opis |
-|---|---|---|
-| GET | `/movies/featured` | film wyróżniony albo `{"data": null}` |
-| GET | `/movies/now-playing` | ≤ 12 aktualnie granych, bez wyróżnionego |
-| GET | `/movies/upcoming` | ≤ 3 premiery w ciągu 90 dni |
-| GET | `/movies?search=&genre=` | wyszukiwanie |
-| GET | `/movies/{id}` | karta filmu; 404 „Film nie został znaleziony” |
-| GET | `/movies/{id}/screenings` | nadchodzące seanse z salą |
-| GET | `/screenings/{id}` | szczegóły seansu (film, sala, czas) |
-| GET | `/screenings/{id}/seats` | plan sali; 404 „Seans nie został znaleziony” |
+### Repertuar (publiczne) – Faza 2 ✅
+Bez logowania (FR-MOV-06, FR-SHW-05, FR-SEAT-06).
+
+#### `GET /home` – strona główna (FR-MOV-01…03)
+```json
+{ "data": {
+  "featured": { "id": 1, "title": "Echo nad Wisłą", "description": "…", "genre": "Dramat", "durationMin": 128,
+                "rating": 8.1, "releaseDate": "2026-12-15", "posterUrl": "…", "bannerUrl": "…",
+                "featuredImageUrl": "…", "trailerUrl": "…" },
+  "nowPlaying": [ /* ≤ 12 filmów (Movie), bez wyróżnionego, od najnowszej premiery */ ],
+  "upcoming":   [ /* ≤ 3 premiery w ciągu 90 dni, od najbliższej */ ]
+} }
+```
+- `featured` = `null`, gdy żaden film nie jest grany. Wtedy sekcja jest ukryta.
+- „Grany” film: aktywny, premiera ≤ dziś (czas kina) i ma przyszły seans o statusie `scheduled`.
+
+#### `GET /movies?search=&genre=` – wyszukiwanie (FR-MOV-07)
+`search` przeszukuje tytuł (bez rozróżniania wielkości liter, fragment), `genre` to dokładny gatunek (bez rozróżniania wielkości liter). Zwraca `{ "data": [Movie] }` z aktywnych filmów.
+
+#### `GET /movies/{id}` – karta filmu (FR-MOV-04/05)
+`{ "data": Movie }` · 404 `{ "message": "Film nie został znaleziony" }`
+
+#### `GET /movies/{id}/screenings` – nadchodzące seanse (FR-SHW-02…04)
+```json
+{ "data": [ { "id": 7, "movieId": 1, "startsAt": "2026-12-17T19:00:00Z", "endsAt": "2026-12-17T21:08:00Z",
+              "status": "scheduled", "statusLabel": "Zaplanowany", "bookable": true,
+              "hall": { "id": 2, "name": "Sala 2 – Kameralna" } } ],
+  "meta": { "message": null } }
+```
+- Tylko seanse ze startem ≥ teraz i statusem różnym od `cancelled`, chronologicznie.
+- Pusta lista ma `meta.message = "Brak zaplanowanych seansów tego filmu."` (FR-SHW-03).
+- 404 `Film nie został znaleziony`.
+
+#### `GET /screenings/{id}` – szczegóły seansu
+`{ "data": Screening }`, a w nim dodatkowo `movie` (Movie). 404 `{ "message": "Seans nie został znaleziony" }`.
+
+#### `GET /screenings/{id}/seats` – plan sali (5.3; FR-SEAT-01…05)
+```json
+{ "data": {
+  "screening": { /* Screening */ },
+  "hall": { "id": 1, "name": "Sala 1 – Główna" },
+  "bookable": true,
+  "gridRows": 10, "gridColumns": 17,
+  "zones": [ { "code": "normal", "label": "Normalny", "pricePln": "25.00" }, … ],
+  "seats": [ { "id": 1, "rowLabel": "A", "seatNumber": 1, "gridRow": 1, "gridColumn": 1,
+               "zoneCode": "normal", "zoneLabel": "Normalny", "pricePln": "25.00",
+               "availability": "unavailable", "availabilityLabel": "niedostępne" } ]
+} }
+```
+- `availability`: `free` (wolne), `taken` (zajęte: rezerwacja aktywna na ten seans), `unavailable` (niedostępne: pula kasowa lub wyłączone z użytku).
+- Siatka: miejsce rysujemy w komórce (`gridRow`, `gridColumn`). Puste komórki do `gridRows × gridColumns` to przejścia.
+- `pricePln` to aktualna cena strefy. Ostateczną kwotę liczy serwer przy zamówieniu (NFR-BEZ-05).
+- `bookable = false`, gdy seans się rozpoczął lub jest odwołany (FR-RES-11). Wtedy frontend blokuje wybór miejsc.
+- 404 `Seans nie został znaleziony`.
 
 ### Konto – Faza 3 🚧
 `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/verify-email`, `GET /me`, `PATCH /me`, `GET /me/export?format=json|pdf`, `DELETE /me`
@@ -49,7 +92,7 @@ Bazowy URL: `http://localhost:8000/api` (konfigurowalny). Ten plik jest aktualiz
 ## Zmiany łamiące względem obecnego frontendu
 | Obecnie (frontend) | Nowy kontrakt | Powód |
 |---|---|---|
-| `GET /movies/hero` | `GET /movies/featured` | pojęcie „Film wyróżniony” (FR-MOV-01) |
+| `GET /movies/hero`, `/movies/now-playing`, `/movies/upcoming` | `GET /home` (`featured`, `nowPlaying`, `upcoming`) | jeden przepływ `strona_główna` (6.2); „Film wyróżniony” (FR-MOV-01) |
 | `GET /movies/{id}/shows` | `GET /movies/{id}/screenings` | encja Screening (5.3) |
 | `GET /shows/{id}/seats` | `GET /screenings/{id}/seats` | ścieżka z dokumentacji 5.3 |
 | `POST /login`, `/logout` | `POST /auth/login`, `/auth/logout` | grupa auth |

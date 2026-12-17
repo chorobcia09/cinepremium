@@ -7,9 +7,10 @@
 - wymagania i dosłowne komunikaty → `04-functional-requirements.md`, `05-nonfunctional-requirements.md`
 - kody enumów i etykiety PL → `00-index.md`
 - kontrakt dla frontendu → `../docs/api/frontend-contract.md` (**aktualizuj przy każdej zmianie endpointu**)
+- plan faz i dziennik prac → `../docs/dev/plan.md`, `../docs/dev/progress.md` (**dopisz decyzje i odstępstwa po każdej fazie**)
 
 ## Stos
-Laravel 12, PHP 8.2, PostgreSQL (`btree_gist`), Sanctum (tokeny Bearer, 24 h), kolejka i cache w bazie, PHPUnit.
+Laravel 12, PHP 8.2–8.4 (nie 8.6), PostgreSQL (`btree_gist`), Sanctum (tokeny Bearer, 24 h), kolejka i cache w bazie, PHPUnit.
 
 ## Architektura i konwencje
 - **Kontrolery są cienkie**: `FormRequest` waliduje, serwis wykonuje logikę, `JsonResource` buduje odpowiedź. Logika biznesowa jest wyłącznie w `app/Services/*` (NFR-UTR-01), po jednym module na proces DFD (AccountService, CatalogService, HallService, AdvisorService, ReservationService, PaymentService, RefundService, TicketService, EntryControlService, AnalyticsService, BoxOfficeReportService).

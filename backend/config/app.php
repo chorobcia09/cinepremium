@@ -68,6 +68,11 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Strefa czasowa kina (NFR-NIE-04): zapis w UTC, a „dziś”, dzisiejsze seanse i prezentacja – Europe/Warsaw.
+    */
+    'cinema_timezone' => env('CINEMA_TIMEZONE', 'Europe/Warsaw'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
