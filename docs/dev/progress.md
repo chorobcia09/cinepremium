@@ -7,7 +7,7 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 |---|---|---|---|
 | 0 | Dokumentacja dla agentów (`docs/spec`, kontrakt, `backend/CLAUDE.md`) | ✅ | `c8fee9d` |
 | 1 | Fundament: schemat PostgreSQL, enumy, modele, maszyna stanów, infrastruktura HTTP, seedery | ✅ | `afb6ead`, `50c122d` |
-| 2 | 2.0 Repertuar, sale i pula (publiczne) | ✅ | (ten commit) |
+| 2 | 2.0 Repertuar, sale i pula (publiczne) | ✅ | `b472918` |
 | 3 | 1.0 Konta i prawa RODO | ⏳ | |
 | 4 | 4.0 Rezerwacje i 5.0 Płatności | ⏳ | |
 | 5 | 6.0 Bilety PDF i kontrola QR | ⏳ | |
