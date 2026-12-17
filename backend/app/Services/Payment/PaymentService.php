@@ -18,6 +18,7 @@ use App\Mail\LatePaymentMail;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Reservation;
+use App\Support\CinemaClock;
 use App\Support\Database;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -141,7 +142,7 @@ class PaymentService
         }
 
         try {
-            $approvedAt = CarbonImmutable::parse((string) ($payload['approvedAt'] ?? ''));
+            $approvedAt = CinemaClock::parseUtc((string) ($payload['approvedAt'] ?? ''));
         } catch (Throwable) {
             throw new ApiException(400, self::NOTIFICATION_REJECTED);
         }

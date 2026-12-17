@@ -20,6 +20,16 @@ final class CinemaClock
         return CarbonImmutable::now();
     }
 
+    /**
+     * Czas z zewnątrz (żądanie, webhook) przeliczony na UTC. Konieczne przed zapisem w bazie: Eloquent zapisuje czas ścienny
+     * obiektu Carbon bez przeliczania strefy, więc „18:00+01:00” bez normalizacji zapisałoby się jako 18:00 UTC.
+     * Tekst bez strefy jest traktowany jako UTC (strefa aplikacji).
+     */
+    public static function parseUtc(string $value): CarbonImmutable
+    {
+        return CarbonImmutable::parse($value)->utc();
+    }
+
     /** Dzisiejsza data w strefie kina (Y-m-d). */
     public static function today(): string
     {

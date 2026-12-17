@@ -16,6 +16,7 @@ use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\Payment\PaymentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -178,6 +179,24 @@ class PaymentNotificationTest extends TestCase
         $this->assertSame(PaymentStatus::Started, $payment->fresh()->status);
         $this->assertSame(OrderStatus::PendingPayment, $order->fresh()->status);
         $this->assertSame(0, $payment->fresh()->notification_count);
+    }
+
+    public function test_approval_time_with_a_timezone_offset_is_stored_as_the_same_instant(): void
+    {
+        $screening = $this->screeningWithSeats();
+        $order = $this->makeOrder(OrderStatus::PendingPayment, User::factory()->create(), $screening, $this->seatIds($screening, 1));
+        $payment = $this->paymentOf($order);
+        $approvedAt = $order->created_at->addMinutes(14);   // w terminie
+        $payload = $this->gateway()->buildPaymentNotification($payment->p24_session_id, 123456789, $payment->amountInGrosze(), $approvedAt);
+        $payload['approvedAt'] = $approvedAt->setTimezone('Europe/Warsaw')->format('Y-m-d\TH:i:sP');   // np. 2027-03-10T13:14:00+01:00
+        // podpis obejmuje czas, więc przeliczamy go dla zmienionego zapisu
+        $signed = $this->gateway()->buildPaymentNotification($payment->p24_session_id, 123456789, $payment->amountInGrosze(), $approvedAt);
+        $this->assertNotSame($signed['approvedAt'], $payload['approvedAt']);
+
+        $this->app->make(PaymentService::class)->applyNotification($payload);
+
+        $this->assertTrue($payment->fresh()->approved_at->equalTo($approvedAt));   // ten sam moment, nie czas ścienny z przesunięcia
+        $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
     }
 
     public function test_properly_signed_notification_for_unknown_session_is_rejected(): void

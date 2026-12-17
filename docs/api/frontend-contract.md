@@ -198,8 +198,74 @@ Dwa kroki, zgodnie z FR-TCK-09: **sprawdź**, pokaż komunikat, po potwierdzeniu
 - Gdy dwa stanowiska skanują ten sam bilet naraz, wpuszcza tylko jedno, a drugie dostaje `used` z czasem pierwszego skanu.
 - Limit API to 60 żądań na minutę na konto. Jedna osoba to 2 żądania (sprawdź + wpuść).
 
-### Panel administratora – Faza 6 🚧
-`/admin/halls`, `/admin/pricing-zones`, `/admin/movies`, `/admin/screenings`, `/admin/staff` (rejestr zamówień, zwroty i wysyłki biletów są już gotowe, patrz wyżej)
+### Panel administratora – Faza 6 ✅
+Wszystkie endpointy `/admin/*` wymagają tokenu roli `admin` (gość 401, klient, bileter i dezaktywowany administrator 403). Czasy wysyłaj w **ISO 8601 ze strefą** (`2027-06-01T18:00:00+02:00` albo `…Z`); serwer przelicza je na UTC. Tekst bez strefy jest traktowany jako UTC.
+
+W błędach **409** `errors` może zawierać szczegóły konfliktu (np. `{"seats": ["A1", "A2"]}`), poza tym format błędu jest bez zmian.
+
+#### Sale i pula miejsc (FR-ADM-01)
+| Metoda i ścieżka | Body | Wynik |
+|---|---|---|
+| `GET /admin/halls` | – | 200 `{data: [{id, name, seatCount}]}` |
+| `GET /admin/halls/{id}` | – | 200 `{data: Hall}` (poniżej) · 404 `Sala nie została znaleziona.` |
+| `POST /admin/halls` | `{name, seats: [Seat]}` | **201** `{data: Hall}` · 422 |
+| `PUT /admin/halls/{id}` | `{name}` | 200 `{data: Hall}` (zmiana nazwy) · 422 nazwa zajęta |
+| `PUT /admin/halls/{id}/seats` | `{seats: [Seat]}` pełny docelowy układ | 200 `{data: Hall}` · 409 blokada · 422 |
+| `PATCH /admin/halls/{hall}/seats/{seat}` | `{zoneCode?, poolStatus?}` (min. jedno) | 200 `{data: Hall}` · 409 blokada · 404 |
+
+`Seat` w żądaniu: `{ "rowLabel": "A", "seatNumber": 1, "gridRow": 1, "gridColumn": 1, "zoneCode": "normal|premium|vip", "poolStatus": "online|box_office|disabled" }`. `rowLabel` to 1–3 znaki `A–Z0–9` (małe litery są zamieniane na wielkie), numery i pozycje 1–999, najwyżej 2000 miejsc. Układ rysuje siatka `gridRow × gridColumn`; pole bez miejsca to przejście.
+
+`Hall` w odpowiedzi: `{ id, name, seatCount, gridRows, gridColumns, seats: [{ id, rowLabel, seatNumber, gridRow, gridColumn, zoneCode, zoneLabel, poolStatus, poolStatusLabel, locked }] }`. **`locked: true`** oznacza miejsce z rezerwacją na przyszły seans, więc zmiana jego puli lub strefy zwróci 409. Wyłącz w edytorze te przełączniki.
+
+Zasady `PUT …/seats` (miejsca są rozpoznawane po parze rząd + numer, całość jest atomowa):
+- nowe miejsca są dodawane, istniejące aktualizowane (siatka, strefa, pula), pominięte **usuwane**,
+- zamiana miejsc pozycjami w jednym żądaniu jest dozwolona,
+- zmiana strefy lub puli miejsca z rezerwacją na przyszły seans → **409** (`errors.seats` to etykiety, np. `["A1"]`),
+- usunięcie lub zmiana oznaczenia (rząd/numer) miejsca z jakąkolwiek historią rezerwacji → **409**. Takie miejsce wyłącz (`poolStatus: "disabled"`),
+- zmiana samej pozycji na siatce jest zawsze dozwolona. Sali nie można usunąć.
+
+#### Cennik (FR-ADM-02)
+| Metoda i ścieżka | Body | Wynik |
+|---|---|---|
+| `GET /admin/pricing-zones` | – | 200 `{data: [{code, label, pricePln}]}` w kolejności normal, premium, vip |
+| `PUT /admin/pricing-zones/{code}` | `{ "pricePln": 27.5 }` | 200 `{data: {code, label, pricePln: "27.50"}}` · 422 (≤ 0, > 99999.99, więcej niż 2 miejsca po przecinku) · 404 |
+
+Nowa cena dotyczy tylko nowych zamówień. Złożone zamówienia zachowują cenę z chwili zakupu.
+
+#### Filmy (FR-ADM-03)
+`Movie` = karta filmu (`id, title, description, genre, durationMin, rating, releaseDate, posterUrl, bannerUrl, featuredImageUrl, trailerUrl`) + `isActive` i `screeningCount`.
+
+| Metoda i ścieżka | Wynik |
+|---|---|
+| `GET /admin/movies?search=&status=active\|archived\|all&perPage=&page=` | 200 `{data, links, meta}`; **także zarchiwizowane** (od najnowszej premiery) |
+| `GET /admin/movies/{id}` | 200 · 404 `Film nie został znaleziony` |
+| `POST /admin/movies` | **201**. Wymagane: `title, genre, durationMin (1–999), rating (0–10, 1 miejsce po przecinku), releaseDate (YYYY-MM-DD), posterUrl, bannerUrl, trailerUrl` (adresy http/https ≤ 500 znaków). Opcjonalne: `description`, `featuredImageUrl` |
+| `PUT /admin/movies/{id}` | 200, pełna edycja tymi samymi polami; **`isActive: true` przywraca film z archiwum** (pominięte `isActive` = bez zmiany) |
+| `DELETE /admin/movies/{id}` | 200 `{data: {result: "deleted", movie: null}}` dla filmu bez seansów albo `{result: "archived", movie: Movie}` dla filmu, który ma lub miał seanse |
+
+Zarchiwizowany film znika ze strony głównej i z wyszukiwania, ale jego karta (`GET /movies/{id}`) działa dalej (zamówienia i bilety się do niej odwołują). **Archiwizacja nie odwołuje przyszłych seansów filmu**, więc odwołaj je wcześniej.
+
+#### Seanse (FR-ADM-04)
+`Screening` w panelu: `{ id, movie: {id, title, durationMin}, hall: {id, name}, startsAt, endsAt, status, statusLabel, reservedSeatCount, activeOrderCount, canChangeSchedule }`. `canChangeSchedule = false`, gdy seans ma rezerwacje albo jest odwołany. Użyj go do wyłączenia pól sali, filmu i godziny w formularzu.
+
+| Metoda i ścieżka | Body | Wynik |
+|---|---|---|
+| `GET /admin/screenings?from=&to=&hallId=&movieId=&status=&perPage=&page=` | – | 200 `{data, links, meta}` od najwcześniejszego (domyślnie 50 na stronę) |
+| `GET /admin/screenings/{id}` | – | 200 · 404 `Seans nie został znaleziony` |
+| `POST /admin/screenings` | `{movieId, hallId, startsAt, endsAt?}` | **201**. `endsAt` domyślnie = `startsAt` + czas trwania filmu |
+| `PUT /admin/screenings/{id}` | podane z `{movieId, hallId, startsAt, endsAt}` | 200. Przesunięcie samego `startsAt` zachowuje czas trwania |
+| `POST /admin/screenings/{id}/cancel` | `{ "confirm": true }` | 200 `{data: {screening, ordersCancelled, refundsOrdered}}` |
+
+Błędy: **422** `startsAt` w przeszłości, koniec ≤ początek, film zarchiwizowany oraz **kolizja z innym seansem sali** (między seansami wymagana przerwa 15 minut; odwołane seanse nie blokują); **409** zmiana sali, filmu lub godziny seansu z rezerwacjami (`Zmiana sali, filmu lub godziny seansu, na który są rezerwacje, jest zablokowana.`) oraz edycja lub ponowne odwołanie odwołanego seansu.
+
+Odwołanie: gdy seans ma aktywne zamówienia (`activeOrderCount > 0`), wymaga `confirm: true`, inaczej **422** z `errors.confirm` i liczbą zamówień w komunikacie. Zamówienia oczekujące są anulowane, opłacone anulowane ze zwrotem, bilety stają się nieważne, a klienci dostają e-mail (przez kolejkę).
+
+#### Konta personelu (FR-ADM-06)
+| Metoda i ścieżka | Body | Wynik |
+|---|---|---|
+| `GET /admin/staff?role=entry_staff\|admin&active=true\|false` | – | 200 `{data: [User]}` tylko personel, także dezaktywowani |
+| `POST /admin/staff` | `{firstName, lastName, email, password (8–72), role: "entry_staff"\|"admin"}` | **201** `{data: User}`. Konto od razu działa, a zmiana hasła odbywa się przez reset hasła |
+| `POST /admin/staff/{id}/deactivate` | – | 200 `{data: User}`; unieważnia tokeny · 409 `Nie możesz dezaktywować własnego konta.` / `To nie jest konto personelu.` / ostatni aktywny administrator · 404 |
 
 ### Doradca AI – Faza 7 🚧
 `POST /advisor/messages` (SSE), `DELETE /advisor/session`

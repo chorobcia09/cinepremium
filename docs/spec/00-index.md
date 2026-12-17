@@ -4,6 +4,20 @@
 Pliki w tym katalogu to wierne przeniesienie dokumentu do Markdown. Są podzielone tematycznie, żeby agent czytał tylko potrzebną część.
 **Implementacja musi być zgodna z dokumentacją 1:1.** Kod niezgodny ze specyfikacją przerabiamy, nie łatamy.
 
+## Wierność względem PDF (stan weryfikacji)
+Pliki w `docs/spec` **nie są dosłownym przepisaniem** PDF. To uporządkowane i skrócone przeniesienie treści do Markdown, sprawdzone w następujący sposób:
+- **Pokrycie identyfikatorów (maszynowo):** wszystkie FR (134), NFR (57), CB, Z1–Z14, R1–R15, K1–K14, PSPEC i przepływy F występują w plikach. Wyjątek zapisany tylko jako zakres: F24.1–F24.4.
+- **Diagramy (sprawdzone wizualnie na renderach stron):** ERD (rys. 6: wszystkie tabele, kolumny, PK/FK/UK, relacje R1–R15), diagram stanów (rys. 5: 9 stanów i 14 przejść), architektura (rys. 7), DFD poziomu 2 procesu 5.0 (rys. 4).
+- **Tablice decyzyjne 4.1, 4.3, 5.2 i 6.0:** po rozpadzie w ekstrakcji tekstu odtworzone ręcznie, następnie porównane komórka po komórce z renderami stron PDF. Zgodne.
+- **Nie sprawdzone wizualnie:** diagramy DFD poziomu 0 i 1 oraz poziomu 2 procesu 4.0 (rys. 1–3). Ich przepływy są wymienione w legendach, które zostały przeniesione.
+
+Co jest **skrócone lub zmienione względem PDF** (znaczenie zachowane, brzmienie nie):
+- `04`, `05`: treść wymagań jest zwięźlejsza; pominięto kolumny „Cel” (większość wierszy) i „Sposób weryfikacji”. Dosłowne komunikaty dla użytkownika są zachowane.
+- `07`: tylko przepływy 6.2 istotne dla API i wybrane elementy danych 6.4 (z ograniczeniami); pominięto definicje DeMarco przepływów kontekstowych (6.1) i magazynów (6.3). Kolumny encji są pełne w `03`.
+- `01`: DFD poziomu 2 zapisane w skrócie (jedna linia na przepływ), bez rysunków.
+- `08`: pseudokod przeniesiony do bloków kodu z drobnym przeformatowaniem.
+- **Dodane przez nas (nie ma w PDF):** sekcja „Decyzje implementacyjne” i tabela kodów enumów poniżej.
+
 ## Mapa plików
 | Plik | Zawartość (rozdział PDF) |
 |---|---|

@@ -12,6 +12,7 @@ use App\Mail\VerifyEmailMail;
 use App\Models\Order;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -219,6 +220,69 @@ class AccountService
             });
 
         return $count;
+    }
+
+    /**
+     * KONTO PERSONELU – lista kont Obsługi wejścia i Administratorów, także dezaktywowanych (FR-ADM-06).
+     *
+     * @return Collection<int, User>
+     */
+    public function listStaff(?UserRole $role, ?bool $active): Collection
+    {
+        return User::query()
+            ->where('role', '!=', UserRole::Client->value)
+            ->when($role !== null, fn ($q) => $q->where('role', $role->value))
+            ->when($active !== null, fn ($q) => $q->where('is_active', $active))
+            ->orderBy('last_name')->orderBy('first_name')->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * KONTO PERSONELU „utworzenie”: walidacja jak przy rejestracji (w żądaniu), role ∈ {Obsługa_wejścia, Administrator},
+     * gdpr_consent_at = NULL (PSPEC 1.0, FR-ADM-06). Hasło początkowe pozwala się zalogować; zmiana hasła: reset (FR-AUTH-12).
+     *
+     * @param  array{firstName: string, lastName: string, email: string, password: string, role: string}  $data
+     */
+    public function createStaff(array $data): User
+    {
+        return User::create([
+            'first_name' => $data['firstName'],
+            'last_name' => $data['lastName'],
+            'email' => self::normalizeEmail($data['email']),
+            'password_hash' => $data['password'],
+            'role' => UserRole::from($data['role']),
+            'is_active' => true,
+            'gdpr_consent_at' => null,
+        ]);
+    }
+
+    /**
+     * KONTO PERSONELU „dezaktywacja”: is_active = false i unieważnienie tokenów użytkownika.
+     * Zabezpieczenia spoza dokumentacji: nie wolno dezaktywować własnego konta ani ostatniego aktywnego Administratora.
+     */
+    public function deactivateStaff(User $actor, int $userId): User
+    {
+        $target = User::find($userId) ?? throw ApiException::notFound('Konto nie zostało znalezione.');
+        if ($target->role === UserRole::Client) {
+            throw ApiException::conflict('To nie jest konto personelu.');
+        }
+        if ($target->id === $actor->id) {
+            throw ApiException::conflict('Nie możesz dezaktywować własnego konta.');
+        }
+
+        DB::transaction(function () use ($target) {
+            // Blokada aktywnych administratorów rozstrzyga równoczesne dezaktywacje.
+            $admins = User::where('role', UserRole::Admin->value)->where('is_active', true)->lockForUpdate()->pluck('id');
+            if ($target->role === UserRole::Admin && $target->is_active && $admins->reject(fn ($id) => $id === $target->id)->isEmpty()) {
+                throw ApiException::conflict('Nie można dezaktywować ostatniego aktywnego administratora.');
+            }
+
+            $target->is_active = false;
+            $target->save();
+            $target->tokens()->delete();
+        });
+
+        return $target;
     }
 
     /** @return array<string, mixed> */

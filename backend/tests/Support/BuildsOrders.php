@@ -30,6 +30,11 @@ trait BuildsOrders
         return $user;
     }
 
+    protected function actingAsAdmin(): User
+    {
+        return $this->actingAsClient(User::factory()->admin()->create());
+    }
+
     protected function screeningWithSeats(int $rows = 2, int $perRow = 5, ?CarbonImmutable $start = null): Screening
     {
         $hall = Hall::factory()->withSeats($rows, $perRow)->create();

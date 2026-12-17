@@ -12,6 +12,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\RefundReason;
 use App\Enums\RefundStatus;
 use App\Enums\ReservationStatus;
+use App\Enums\ScreeningStatus;
 use App\Events\OrderCancelled;
 use App\Exceptions\ApiException;
 use App\Jobs\ExecuteRefundJob;
@@ -135,11 +136,14 @@ class RefundService
     /**
      * ODWOŁANIE SEANSU(screening): zamówienia Oczekujące → Anulowane przed płatnością, Opłacone → Anulowane (Zwrot zlecony)
      * ze zwrotem Odwołanie_seansu; wpis historii (Administrator) i e-mail do klienta (FR-ADM-04).
-     * Wywoływane po ustawieniu statusu seansu na Odwołany (F12).
+     * Wywoływane po ustawieniu statusu seansu na Odwołany (F12). Idempotentne: przetwarza tylko zamówienia Oczekujące i Opłacone.
+     *
+     * @return array{cancelled: int, refunded: int} liczba anulowanych zamówień i zleconych zwrotów
      */
-    public function handleScreeningCancelled(Screening $screening): void
+    public function handleScreeningCancelled(Screening $screening): array
     {
         $screening->loadMissing('movie');
+        $result = ['cancelled' => 0, 'refunded' => 0];
 
         $ids = Order::where('screening_id', $screening->id)
             ->whereIn('status', [OrderStatus::PendingPayment->value, OrderStatus::Paid->value])
@@ -147,16 +151,19 @@ class RefundService
             ->pluck('id');
 
         foreach ($ids as $orderId) {
-            DB::transaction(function () use ($orderId, $screening) {
+            DB::transaction(function () use ($orderId, $screening, &$result) {
                 $order = Order::whereKey($orderId)->lockForUpdate()->firstOrFail();
                 $order->load('user');
 
                 if ($order->status === OrderStatus::PendingPayment) {
                     $this->cancelBeforePayment($order, ChangeSource::Admin);
                     $refundOrdered = false;
+                    $result['cancelled']++;
                 } elseif ($order->status === OrderStatus::Paid) {
                     $this->cancelPaid($order, ChangeSource::Admin, RefundReason::ScreeningCancelled);
                     $refundOrdered = true;
+                    $result['cancelled']++;
+                    $result['refunded']++;
                 } else {
                     return; // status zmienił się między odczytem a blokadą – nic do zrobienia
                 }
@@ -172,6 +179,27 @@ class RefundService
                 }
             });
         }
+
+        return $result;
+    }
+
+    /**
+     * Zabezpieczenie: odwołane seanse, które nadal mają zamówienia Oczekujące lub Opłacone (np. przerwane odwołanie).
+     *
+     * @return int liczba obsłużonych seansów
+     */
+    public function reconcileCancelledScreenings(): int
+    {
+        $ids = Screening::where('status', ScreeningStatus::Cancelled->value)
+            ->whereHas('orders', fn ($q) => $q->whereIn('status', [OrderStatus::PendingPayment->value, OrderStatus::Paid->value]))
+            ->orderBy('id')
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            $this->handleScreeningCancelled(Screening::findOrFail($id));
+        }
+
+        return $ids->count();
     }
 
     /**

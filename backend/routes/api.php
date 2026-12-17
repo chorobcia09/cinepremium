@@ -1,7 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\AdminHallController;
+use App\Http\Controllers\Api\Admin\AdminMovieController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
+use App\Http\Controllers\Api\Admin\AdminPricingController;
+use App\Http\Controllers\Api\Admin\AdminScreeningController;
+use App\Http\Controllers\Api\Admin\AdminStaffController;
 use App\Http\Controllers\Api\Admin\AdminTicketDeliveryController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
@@ -75,6 +80,29 @@ Route::withoutMiddleware(ThrottleRequests::class.':api')->group(function () {
 
 // 5.4 Rejestr zamówień, ręczny zwrot i rozliczenie – tylko Administrator (5.3)
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    // 2.0 Sale i pula (FR-ADM-01), cennik (FR-ADM-02), filmy (FR-ADM-03), seanse (FR-ADM-04)
+    Route::get('/halls', [AdminHallController::class, 'index']);
+    Route::post('/halls', [AdminHallController::class, 'store']);
+    Route::get('/halls/{hall}', [AdminHallController::class, 'show'])->whereNumber('hall');
+    Route::put('/halls/{hall}', [AdminHallController::class, 'update'])->whereNumber('hall');
+    Route::put('/halls/{hall}/seats', [AdminHallController::class, 'syncSeats'])->whereNumber('hall');
+    Route::patch('/halls/{hall}/seats/{seat}', [AdminHallController::class, 'updateSeat'])->whereNumber(['hall', 'seat']);
+    Route::get('/pricing-zones', [AdminPricingController::class, 'index']);
+    Route::put('/pricing-zones/{code}', [AdminPricingController::class, 'update']);
+    Route::get('/movies', [AdminMovieController::class, 'index']);
+    Route::post('/movies', [AdminMovieController::class, 'store']);
+    Route::get('/movies/{movie}', [AdminMovieController::class, 'show'])->whereNumber('movie');
+    Route::put('/movies/{movie}', [AdminMovieController::class, 'update'])->whereNumber('movie');
+    Route::delete('/movies/{movie}', [AdminMovieController::class, 'destroy'])->whereNumber('movie');
+    Route::get('/screenings', [AdminScreeningController::class, 'index']);
+    Route::post('/screenings', [AdminScreeningController::class, 'store']);
+    Route::get('/screenings/{screening}', [AdminScreeningController::class, 'show'])->whereNumber('screening');
+    Route::put('/screenings/{screening}', [AdminScreeningController::class, 'update'])->whereNumber('screening');
+    Route::post('/screenings/{screening}/cancel', [AdminScreeningController::class, 'cancel'])->whereNumber('screening');
+    // 1.0 Konta personelu (FR-ADM-06)
+    Route::get('/staff', [AdminStaffController::class, 'index']);
+    Route::post('/staff', [AdminStaffController::class, 'store']);
+    Route::post('/staff/{user}/deactivate', [AdminStaffController::class, 'deactivate'])->whereNumber('user');
     Route::get('/ticket-deliveries', [AdminTicketDeliveryController::class, 'index']);   // 6.0 STATUS WYSYŁEK (FR-ADM-05)
     Route::get('/orders', [AdminOrderController::class, 'index']);
     Route::post('/orders/{order}/refund', [AdminOrderController::class, 'refund'])->whereNumber('order');

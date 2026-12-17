@@ -11,7 +11,7 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 | 3 | 1.0 Konta i prawa RODO | ✅ | `36b081c` |
 | 4 | 4.0 Rezerwacje i 5.0 Płatności | ✅ | `8eb6f2d` |
 | 5 | 6.0 Bilety PDF i kontrola QR | ✅ | `fa5055f` |
-| 6 | Panel administratora | ⏳ | |
+| 6 | Panel administratora | ✅ | (ten commit) |
 | 7 | 3.0 Doradca AI | ⏳ | |
 | 8 | 7.0 Analityka i KPI | ⏳ | |
 | 9 | OpenAPI i domknięcie | ⏳ | |
@@ -104,3 +104,23 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 - Zdarzenia `PurchaseStarted` i zdarzenie opłacenia nadal czekają na fazę 8 (analityka).
 
 **Weryfikacja:** 212 testów w obu kolejnościach (m.in. cała tablica 6.0, granice doby kina, ponowienia 1/5/15 min, idempotencja sygnału, PDF i maila, bilety anulowane przez sygnał), **test równoległego skanu: 10 procesów PHP skanuje ten sam bilet, dokładnie 1 wpuszczenie, reszta „Już wykorzystany”**, test rezerwacji z fazy 4 nadal przechodzi na wspólnym mechanizmie procesów równoległych, oraz przebieg na żywo z prawdziwą kolejką (płatność → worker wystawia bilety i wysyła mail z PDF → skaner → zablokowane anulowanie po wejściu).
+
+## Faza 6 – panel administratora
+**Zrobione:** `HallLayoutService`, `PricingService`, `MovieAdminService`, `ScreeningAdminService` oraz metody kont personelu w `AccountService`, 19 endpointów `/admin/*` (sale i miejsca, cennik, filmy, seanse, personel), migracja odraczalnej unikalności siatki, zadanie naprawcze dla przerwanego odwołania seansu. Razem z fazami 4 i 5 panel ma komplet funkcji FR-ADM-01…06 (KPI i raport kasowy to faza 8).
+
+**Decyzje i odstępstwa (poza tym, co wprost mówi dokumentacja):**
+- **Układ sali:** zbiorczy `PUT /halls/{id}/seats` (miejsca rozpoznawane po rzędzie i numerze, całość atomowa) oraz `PATCH` pojedynczego miejsca. Zmiana puli lub strefy przy rezerwacji Zarezerwowane na przyszły seans → 409 (FR-ADM-01). Dodatkowo, z powodu 2.4.4 (klucze obce RESTRICT, historia rozliczeń 5 lat): miejsce z jakąkolwiek historią rezerwacji nie może być usunięte ani przemianowane (wyłącza się je z użytku), a zmiana samej pozycji na siatce jest zawsze dozwolona. Sali nie można usunąć (dokumentacja mówi tylko o tworzeniu i edycji).
+- **Zamiana miejsc pozycjami** wymagała odroczonej unikalności `(hall_id, grid_row, grid_column)`: nowa, odwracalna migracja `…000400` zamienia ją na `DEFERRABLE INITIALLY IMMEDIATE` (to samo ograniczenie z 2.4.4, poza edycją zbiorczą nadal działa natychmiast).
+- **Wyścig z klientem zamknięty po obu stronach:** admin blokuje wiersze miejsc i seansu do zapisu, a składanie zamówienia (faza 4) blokuje je do odczytu i **sprawdza ponownie** pulę, salę i strefę oraz **liczy cenę z aktualnej strefy**. Dzięki temu nie powstanie rezerwacja na właśnie wyłączone miejsce ani po nieaktualnej cenie.
+- **Edycja seansu:** zmiana sali, godziny **i filmu** jest blokowana przy rezerwacjach (PSPEC wymienia salę i godzinę, ale zmiana filmu pod kupionymi biletami byłaby błędem). Blokada dotyczy rezerwacji Zarezerwowane (PSPEC 2.0), nie „sprzedanych biletów” z FR-ADM-04, więc obejmuje też zamówienia oczekujące. Nowy lub przesunięty seans musi zaczynać się w przyszłości, a film musi być aktywny (rozszerzenia).
+- **Kolizja godzin** to 422 (błąd danych), blokada przez rezerwacje to 409 (konflikt stanu). Kontrola aplikacji ma za sobą ograniczenie EXCLUDE w bazie, które rozstrzyga wyścig dwóch zapisów.
+- **Odwołanie seansu:** potwierdzenie wymagane tylko przy aktywnych zamówieniach. Po zmianie statusu proces 5.4 (faza 4) anuluje zamówienia, zleca zwroty i wysyła maile. Jeśli odwołanie zostanie przerwane po zmianie statusu, `orders:expire` (co minutę) dokończy je idempotentnie.
+- **Filmy:** `DELETE` archiwizuje lub usuwa (PSPEC 2.0). Dodałem odtwarzanie z archiwum przez `isActive: true` w `PUT` (rozszerzenie). **Archiwizacja filmu nie odwołuje jego przyszłych seansów**, więc takie seanse zostają w `GET /movies/{id}/screenings` i nadal są do kupienia. Dokumentacja tego nie rozstrzyga. Czy blokować archiwizację filmu z przyszłymi seansami albo odwoływać je automatycznie? Do Twojej decyzji.
+- **Personel:** hasło początkowe bez powtórzenia (zgodnie z `konto_personelu`), bez wymuszonej zmiany hasła (brak kolumny w 2.4.4). Zabezpieczenia spoza dokumentacji: nie można dezaktywować własnego konta ani ostatniego aktywnego administratora. Brak ponownej aktywacji konta (dokumentacja mówi tylko o dezaktywacji). Personel nie jest anonimizowany.
+- **Błąd znaleziony testami i naprawiony:** czas z żądania z przesunięciem strefy (`18:00+01:00`) zapisywał się jako 18:00 UTC, bo Eloquent zapisuje czas ścienny obiektu Carbon. Wszystkie czasy z zewnątrz przechodzą teraz przez `CinemaClock::parseUtc()` (panel seansów, filtry listy oraz czas zatwierdzenia wpłaty z webhooka Przelewy24, na wypadek czasu z przesunięciem).
+- Parametry logiczne w query stringu (`?active=false`) przyjmują tekst `true/false/1/0`, bo reguła `boolean` Laravela akceptuje tylko `1/0`.
+- Błędy 409 z blokad miejsc mają `errors.seats` (etykiety), co jest drobnym rozszerzeniem formatu błędu (poza 422).
+
+**Weryfikacja zgodności `docs/spec` z PDF (na prośbę użytkownika):** identyfikatory FR/NFR/CB/Z/R/K/PSPEC pokryte w 100% (maszynowo). Diagramy ERD, stanów, architektury i DFD 5.0 oraz tablice decyzyjne 4.1/4.3/5.2/6.0 porównane wizualnie z renderami stron, zgodne. Pliki są skrócone względem PDF, co opisuje sekcja „Wierność względem PDF” w `00-index.md`. Niesprawdzone wizualnie: DFD poziomu 0 i 1 oraz 4.0.
+
+**Weryfikacja:** 291 testów (w tym cały dostęp do 25 endpointów admina dla gościa, klienta, biletera i dezaktywowanego admina, granice kolizji 14/15 min, blokady przy rezerwacjach, zamiana miejsc, wyścig admin–klient, odwołanie seansu z mailami i zwrotami), losowa kolejność, test równoległego zapisu kolidujących seansów na 8 procesach (dokładnie 1 sukces), przebieg na żywo.

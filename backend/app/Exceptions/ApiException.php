@@ -27,9 +27,10 @@ class ApiException extends RuntimeException
         return new self(404, $message);
     }
 
-    public static function conflict(string $message): self
+    /** @param array<string, list<string>> $errors dodatkowe szczegóły konfliktu (np. które miejsca blokują zmianę) */
+    public static function conflict(string $message, array $errors = []): self
     {
-        return new self(409, $message);
+        return new self(409, $message, $errors);
     }
 
     public static function forbidden(string $message = 'Brak uprawnień do tego zasobu.'): self

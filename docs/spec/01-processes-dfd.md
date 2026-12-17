@@ -53,7 +53,7 @@ Magazyny: **D1** Użytkownicy · **D2** Repertuar, sale, miejsca, cennik · **D3
 | F21 | 4.0 → 5.0 | zlecenie_płatności, zlecenie_zwrotu | |
 | F22 | 4.0 → 7.0 | zdarzenie_zakupu | start zakupu |
 | F23 | 5.0 ↔ P24 | zlecenie_do_P24 / powiadomienie_P24 | |
-| F24 | 5.0 ↔ D3 | rekord_płatności | płatności, zwroty, statusy, historia statusów |
+| F24 | 5.0 ↔ D3 | rekord_płatności | płatności, zwroty, statusy, historia statusów (poziom 2: F24.1 5.1→D3, F24.2 5.2↔D3, F24.3 5.3↔D3, F24.4 5.4↔D3) |
 | F25 | 5.0 → Klient | link_płatności, komunikat_błędu, wynik_płatności | |
 | F26 | Administrator ↔ 5.0 | zlecenie_zwrotu, rozliczenie_zwrotu / rejestr_zamówień | ręczny zwrot, ręczne rozliczenie |
 | F27 | 5.0 → 6.0 | sygnał_opłacenia, sygnał_anulowania | |

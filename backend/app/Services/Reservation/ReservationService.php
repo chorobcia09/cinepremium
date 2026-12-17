@@ -43,6 +43,8 @@ class ReservationService
 
     public const SCREENING_UNAVAILABLE = 'Rezerwacja na ten seans jest niemożliwa.';        // FR-RES-11
 
+    public const SEATS_UNAVAILABLE = 'Wybrano miejsca niedostępne w sprzedaży online dla tego seansu.';   // FR-RES-02, FR-SEAT-03
+
     public const ORDER_NOT_FOUND = 'Zamówienie nie zostało znalezione.';
 
     public function __construct(
@@ -102,8 +104,7 @@ class ReservationService
         $invalid = $seats->count() !== count($unique)
             || $seats->contains(fn (Seat $s) => $s->hall_id !== $screening->hall_id || $s->pool_status !== PoolStatus::Online);
         if ($invalid) {
-            $message = 'Wybrano miejsca niedostępne w sprzedaży online dla tego seansu.';
-            throw ApiException::unprocessable($message, ['seatIds' => [$message]]);
+            throw ApiException::unprocessable(self::SEATS_UNAVAILABLE, ['seatIds' => [self::SEATS_UNAVAILABLE]]);
         }
 
         // R5 (A4): rezerwacja Zarezerwowane na ten seans → 409 i odświeżenie planu (FR-RES-04)
@@ -138,6 +139,15 @@ class ReservationService
                     throw ApiException::unprocessable(self::SCREENING_UNAVAILABLE, ['screeningId' => [self::SCREENING_UNAVAILABLE]]);
                 }
 
+                // Miejsca blokujemy współdzielnie i sprawdzamy ponownie: administrator mógł w międzyczasie zmienić pulę,
+                // strefę lub salę seansu (FR-ADM-01, FR-ADM-04). Jego zmiana blokuje te same wiersze do zapisu, więc kolejność jest rozstrzygnięta.
+                $seats = Seat::whereIn('id', $selection->seats->pluck('id'))->sharedLock()->get();
+                if ($seats->count() !== $selection->seats->count()
+                    || $seats->contains(fn (Seat $s) => $s->hall_id !== $screening->hall_id || $s->pool_status !== PoolStatus::Online)) {
+                    throw ApiException::unprocessable(self::SEATS_UNAVAILABLE, ['seatIds' => [self::SEATS_UNAVAILABLE]]);
+                }
+                $zonePrices = PricingZone::query()->pluck('current_price_pln', 'zone_code');
+
                 $now = CarbonImmutable::now();
                 $order = Order::create([
                     'order_number' => $this->newOrderNumber($now),
@@ -149,11 +159,11 @@ class ReservationService
                 ]);
                 $this->machine->recordCreation($order, ChangeSource::Client);
 
-                Reservation::insert($selection->seats->map(fn (Seat $seat) => [
+                Reservation::insert($seats->map(fn (Seat $seat) => [
                     'order_id' => $order->id,
                     'screening_id' => $screening->id,
                     'seat_id' => $seat->id,
-                    'unit_price_pln' => $selection->prices[$seat->id],
+                    'unit_price_pln' => (string) $zonePrices[$seat->zone_code->value],   // cena strefy z chwili zakupu (FR-RES-05)
                     'status' => ReservationStatus::Reserved->value,
                 ])->all());
 
