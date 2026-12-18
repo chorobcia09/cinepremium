@@ -19,4 +19,9 @@ if [ "${RUN_WORKERS:-true}" = "true" ]; then
   (while true; do php artisan schedule:run >/dev/null 2>&1; sleep 60; done) &
 fi
 
+# Dokumentacja OpenAPI (/docs/api): generowanie trwa kilkanaście sekund, więc buforujemy ją w tle zaraz po starcie
+# (po buforowaniu odpowiedź to ok. 0,5 s). Pliki przekazujemy użytkownikowi Apache.
+(php artisan scramble:cache >/dev/null 2>&1; chown -R www-data:www-data storage bootstrap/cache) &
+
+chown -R www-data:www-data storage bootstrap/cache
 exec apache2-foreground
