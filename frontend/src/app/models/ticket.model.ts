@@ -1,18 +1,19 @@
-export interface ActiveTicket {
-  reservation_id: number;
-  order_id: number;
-  movie_id: number;
-  movie_title: string;
-  movie_poster: string | null;
-  movie_duration: number;
-  show_start: string;
-  show_end: string;
-  seat_row: number;
-  seat_spot: number;
-  seat_type: 'STANDARD' | 'PREMIUM' | 'VIP' | 'Premium' | 'Normalny';
+/** Bilet z GET /tickets (docs/api/frontend-contract.md). Czasy w UTC (ISO 8601). */
+export interface ApiTicket {
+  id: number;
+  ticketCode: string;
+  qrContent: string;
+  status: 'active' | 'used' | 'expired' | 'cancelled';
+  statusLabel: string;
+  orderId: number;
+  orderNumber: string;
+  movie: { id: number; title: string; posterUrl: string | null; durationMin: number };
+  hall: { id: number; name: string };
+  startsAt: string;
+  endsAt: string;
+  seat: { id: number; rowLabel: string; seatNumber: number; zoneCode: string; zoneLabel: string };
 }
 
-export interface ActiveTicketsResponse {
-  success: boolean;
-  data: ActiveTicket[];
+export interface TicketsResponse {
+  data: ApiTicket[];
 }

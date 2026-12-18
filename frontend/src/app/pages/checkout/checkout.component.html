@@ -41,7 +41,7 @@
               <svg class="w-4 h-4 text-red-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
               </svg>
-              <span class="font-medium text-zinc-300">{{ startTime() | date:'HH:mm' }} • Sala Premium 4</span>
+              <span class="font-medium text-zinc-300">{{ startTime() | date:'HH:mm' }}@if (hallName()) { • {{ hallName() }} }</span>
             </div>
           </div>
         </div>
@@ -60,7 +60,7 @@
               </div>
               <div>
                 <p class="font-bold text-sm text-zinc-200">Rząd {{ ticket.rowLetter }}, Miejsce {{ ticket.seatNumber }}</p>
-                <p class="text-[11px] text-zinc-500 mt-0.5">Bilet kinowy standardowy</p>
+                <p class="text-[11px] text-zinc-500 mt-0.5">Bilet kinowy • {{ ticket.zoneLabel }}</p>
               </div>
             </div>
 
@@ -143,11 +143,14 @@
         </label>
 
         <div class="flex flex-col gap-3.5">
-          <button [disabled]="tickets().length === 0"
+          @if (errorMessage()) {
+          <p class="text-xs text-red-400 bg-red-950/20 border border-red-900 rounded-lg p-3" role="alert">{{ errorMessage() }}</p>
+          }
+          <button [disabled]="tickets().length === 0 || submitting()"
                   (click)="submitOrder()"
                   type="button"
                   class="w-full bg-red-600 text-white font-extrabold py-3.5 rounded-xl hover:bg-red-500 disabled:opacity-20 disabled:cursor-not-allowed transition-all shadow-lg shadow-red-600/10 tracking-wide text-xs uppercase block">
-            Zapłać i generuj bilet
+            {{ submitting() ? 'Przekierowanie do płatności…' : 'Zapłać i generuj bilet' }}
           </button>
 
           <div class="flex items-center justify-center gap-2 text-[9px] text-zinc-500 uppercase tracking-widest font-bold">

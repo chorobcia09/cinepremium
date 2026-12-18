@@ -4,6 +4,7 @@ export interface ReservationState {
   showId: number | null;
   movieTitle: string;
   startTime: string | null;
+  hallName: string;
   selectedSeatIds: number[];
 }
 
@@ -27,12 +28,15 @@ export class ReservationService {
     this.state.update((current) => ({ ...current, selectedSeatIds: seatIds }));
   }
 
-  updateShowDetails(showId: number, movieTitle: string, startTime: string | null) {
+  updateShowDetails(showId: number, movieTitle: string, startTime: string | null, hallName = '') {
     this.state.update((current) => ({
       ...current,
+      // zmiana seansu czyści wybór miejsc z poprzedniego seansu
+      selectedSeatIds: current.showId === showId ? current.selectedSeatIds : [],
       showId,
       movieTitle,
       startTime,
+      hallName,
     }));
   }
 
@@ -41,6 +45,7 @@ export class ReservationService {
       showId: null,
       movieTitle: 'Ładowanie filmu...',
       startTime: null,
+      hallName: '',
       selectedSeatIds: [],
     });
   }
@@ -48,7 +53,7 @@ export class ReservationService {
   private loadFromStorage(): ReservationState {
     const stored = sessionStorage.getItem(this.STORAGE_KEY);
     return stored
-      ? JSON.parse(stored)
-      : { showId: null, movieTitle: 'Ładowanie filmu...', startTime: null, selectedSeatIds: [] };
+      ? { hallName: '', ...JSON.parse(stored) }
+      : { showId: null, movieTitle: 'Ładowanie filmu...', startTime: null, hallName: '', selectedSeatIds: [] };
   }
 }

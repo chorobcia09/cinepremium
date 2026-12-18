@@ -1,23 +1,22 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ActiveTicketsResponse } from '../models/ticket.model';
+import { TicketsResponse } from '../models/ticket.model';
+import { API_URL } from '../core/api.config';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class TicketService {
   private http = inject(HttpClient);
-  private baseUrl = 'http://localhost:8000/api';
 
-  getActiveTickets(): Observable<ActiveTicketsResponse> {
-    const token = localStorage.getItem('user_token');
+  /** GET /tickets?scope=active: aktywne bilety, rosnąco wg startu seansu (FR-TCK-04). */
+  getActiveTickets(): Observable<TicketsResponse> {
+    return this.http.get<TicketsResponse>(`${API_URL}/tickets`, { params: { scope: 'active', perPage: 100 } });
+  }
 
-    // Dodajemy nagłówek autoryzacji wymagany przez auth:sanctum
-    const headers = {
-      'Authorization': `Bearer ${token}`
-    };
-
-    return this.http.get<ActiveTicketsResponse>(`${this.baseUrl}/user/tickets/active`, { headers });
+  /** GET /orders/{id}/tickets/pdf: plik PDF ze wszystkimi biletami zamówienia. */
+  downloadPdf(orderId: number): Observable<Blob> {
+    return this.http.get(`${API_URL}/orders/${orderId}/tickets/pdf`, { responseType: 'blob' });
   }
 }

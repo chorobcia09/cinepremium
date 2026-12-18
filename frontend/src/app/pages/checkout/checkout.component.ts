@@ -1,150 +1,130 @@
-import { Component, inject, computed, signal, OnInit, effect } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Component, inject, computed, signal, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ReservationService } from '../../services/reservation.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Router } from '@angular/router'; // <-- Dodajemy Router
-import { AuthService } from '../../services/auth-service'; // <-- DODAJ TEN IMPORT
-
-interface ApiSeat {
-  id: number;
-  row: number;
-  spot: number;
-  type: 'STANDARD' | 'PREMIUM' | 'VIP' | 'Premium' | 'Normalny'; // Wspieramy obie konwencje
-  is_available: boolean;
-}
+import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth-service';
+import { BookingService, SeatPlan } from '../../services/booking.service';
+import { MovieService } from '../../services/movie-service';
 
 interface TicketConfiguration {
   seatId: number;
   rowLetter: string;
   seatNumber: number;
+  zoneLabel: string;
   price: number;
 }
 
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, ],
-  templateUrl: './checkout.component.html'
+  imports: [DatePipe, DecimalPipe],
+  templateUrl: './checkout.component.html',
 })
 export class CheckoutComponent implements OnInit {
-  private http = inject(HttpClient);
-  private router = inject(Router); // <-- Wstrzyknięcie routera
+  private router = inject(Router);
   private reservationService = inject(ReservationService);
-  public authService = inject(AuthService); // <-- Upewnij się, że to jest tutaj, a nie wyżej w imports!
+  private booking = inject(BookingService);
+  private movieService = inject(MovieService);
+  public authService = inject(AuthService);
 
   showId = computed(() => this.reservationService.state().showId);
   movieTitle = computed(() => this.reservationService.state().movieTitle);
   startTime = computed(() => this.reservationService.state().startTime);
+  hallName = computed(() => this.reservationService.state().hallName);
   selectedSeatIds = computed(() => this.reservationService.state().selectedSeatIds);
 
-  private rawSeats = signal<ApiSeat[]>([]);
-  tickets = signal<TicketConfiguration[]>([]);
+  private plan = signal<SeatPlan | null>(null);
+  submitting = signal(false);
+  errorMessage = signal<string | null>(null);
 
-  // Słownik cen zgodny z Twoim kontrolerem w Laravelu
-  private readonly PRICE_MAP: Record<string, number> = {
-    'VIP': 50.00,
-    'PREMIUM': 35.00,
-    'Premium': 35.00,
-    'STANDARD': 25.00,
-    'Normalny': 25.00
-  };
-
-  // Dynamiczna łączna cena wyliczana jako suma cen poszczególnych biletów
-  totalPrice = computed(() => {
-    return this.tickets().reduce((sum, ticket) => sum + ticket.price, 0);
+  /** Bilety z wybranych miejsc; cena to cena strefy z planu (orientacyjna, ostateczną liczy serwer). */
+  tickets = computed<TicketConfiguration[]>(() => {
+    const selected = new Set(this.selectedSeatIds());
+    return (this.plan()?.seats ?? [])
+      .filter((s) => selected.has(s.id))
+      .map((s) => ({
+        seatId: s.id,
+        rowLetter: s.rowLabel,
+        seatNumber: s.seatNumber,
+        zoneLabel: s.zoneLabel,
+        price: Number(s.pricePln),
+      }))
+      .sort((a, b) => a.rowLetter.localeCompare(b.rowLetter) || a.seatNumber - b.seatNumber);
   });
 
-  constructor() {
-    effect(() => {
-      const currentIds = this.selectedSeatIds();
-      const seats = this.rawSeats();
+  totalPrice = computed(() => this.tickets().reduce((sum, ticket) => sum + ticket.price, 0));
 
-      if (seats.length > 0) {
-        // Filtrujemy bilety, które mogły zostać usunięte
-        let updatedTickets = this.tickets().filter(t => currentIds.includes(t.seatId));
-
-        currentIds.forEach(id => {
-          if (!updatedTickets.some(t => t.seatId === id)) {
-            const seatDetails = seats.find(s => s.id === id);
-            if (seatDetails) {
-              // Pobieramy cenę dynamicznie z mapy na podstawie typu fotela z bazy danych
-              const ticketPrice = this.PRICE_MAP[seatDetails.type] || 25.00;
-
-              updatedTickets.push({
-                seatId: id,
-                rowLetter: String.fromCharCode(64 + seatDetails.row),
-                seatNumber: seatDetails.spot,
-                price: ticketPrice
-              });
-            }
-          }
-        });
-
-        updatedTickets.sort((a, b) => a.rowLetter.localeCompare(b.rowLetter) || a.seatNumber - b.seatNumber);
-
-        if (JSON.stringify(this.tickets()) !== JSON.stringify(updatedTickets)) {
-          this.tickets.set(updatedTickets);
-        }
-      }
-    }, { allowSignalWrites: true });
-  }
-
-  ngOnInit() {
-    this.fetchShowSeats();
-  }
-
-  fetchShowSeats() {
+  async ngOnInit() {
     const id = this.showId();
     if (!id) return;
 
-    this.http.get<{ show_id?: number, seats: ApiSeat[] }>(`http://127.0.0.1:8000/api/shows/${id}/seats`)
-      .subscribe({
-        next: (data) => this.rawSeats.set(data.seats),
-        error: (err) => console.error('Błąd pobierania struktury sali:', err)
-      });
+    // po odświeżeniu strony uzupełnij dane seansu z API
+    const info = await this.movieService.getScreening(id);
+    if (info) this.reservationService.updateShowDetails(info.id, info.movieTitle, info.startTime, info.hallName);
+
+    await this.fetchPlan();
+  }
+
+  private async fetchPlan() {
+    const id = this.showId();
+    if (!id) return;
+    try {
+      const plan = await this.booking.getSeatPlan(id);
+      this.plan.set(plan);
+      const free = new Set(plan.seats.filter((s) => s.availability === 'free').map((s) => s.id));
+      const kept = this.selectedSeatIds().filter((seatId) => free.has(seatId));
+      if (kept.length !== this.selectedSeatIds().length) this.reservationService.updateSeats(kept);
+    } catch (err) {
+      console.error('Błąd pobierania struktury sali:', err);
+    }
   }
 
   removeTicket(seatId: number) {
-    const currentIds = this.selectedSeatIds();
-    const updatedIds = currentIds.filter(id => id !== seatId);
-    this.reservationService.updateSeats(updatedIds);
+    this.reservationService.updateSeats(this.selectedSeatIds().filter((id) => id !== seatId));
   }
 
-  // NOWA METODA: Wysyłanie rezerwacji do bazy danych przez API Laravela
-  submitOrder() {
+  /** POST /orders → przekierowanie na stronę płatności Przelewy24 (FR-RES-09, FR-PAY-02). */
+  async submitOrder() {
     const showId = this.showId();
     const seatIds = this.selectedSeatIds();
+    if (!showId || seatIds.length === 0 || this.submitting()) return;
 
-    if (!showId || seatIds.length === 0) return;
+    this.submitting.set(true);
+    this.errorMessage.set(null);
 
-    const requestBody = {
-      showId: showId,
-      seatIds: seatIds
-    };
+    try {
+      const result = await this.booking.createOrder(showId, seatIds);
+      this.reservationService.clearReservation();
 
-    const token = localStorage.getItem('user_token');
+      if (result.paymentUrl) {
+        window.location.href = result.paymentUrl;
+        return;
+      }
+      // chwilowy błąd bramki: zamówienie istnieje, strona wyniku pokaże przycisk „Ponów płatność” (FR-PAY-04)
+      this.router.navigate(['/orders', result.order.id, 'payment-result']);
+    } catch (err) {
+      await this.handleOrderError(err);
+    } finally {
+      this.submitting.set(false);
+    }
+  }
 
-    // Konfigurujemy nagłówek autoryzacji dla Laravela
-    const headers = {
-      'Authorization': `Bearer ${token}`
-    };
+  private async handleOrderError(err: unknown) {
+    const e = err instanceof HttpErrorResponse ? err : null;
+    console.error('Błąd składania rezerwacji:', err);
 
-    this.http.post('http://127.0.0.1:8000/api/reservations', requestBody, { headers })
-      .subscribe({
-        next: (response: any) => {
-          alert(response.message || 'Płatność udana! Bilety zostały wygenerowane.');
-          this.reservationService.clearReservation();
-          this.router.navigate(['/']);
-        },
-        error: (err) => {
-          console.error('Błąd składania rezerwacji:', err);
-          if (err.status === 401) {
-            alert('Twoja sesja wygasła. Zaloguj się ponownie.');
-            this.router.navigate(['/login']);
-          } else {
-            alert(err.error?.message || 'Nie udało się sfinalizować zamówienia.');
-          }
-        }
-      });
+    if (e?.status === 401) {
+      this.authService.clearSession();
+      this.router.navigate(['/login']);
+      return;
+    }
+    if (e?.status === 409) {
+      // NFR-NIE-02: miejsce zajęte, odśwież plan i pokaż komunikat z backendu
+      this.errorMessage.set(e.error?.message ?? 'Jedno lub więcej wybranych miejsc jest już zajętych!');
+      await this.fetchPlan();
+      return;
+    }
+    this.errorMessage.set(e?.error?.message ?? 'Nie udało się sfinalizować zamówienia.');
   }
 }

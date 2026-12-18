@@ -1,68 +1,76 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule, DatePipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, NgIf } from '@angular/common';
 import { TicketService } from '../../services/ticket.service';
-import { ActiveTicket } from '../../models/ticket.model';
+import { ApiTicket } from '../../models/ticket.model';
+import { toCinemaLocal } from '../../core/api.config';
 
-// Definiujemy nowy interfejs dla pogrupowanego zamówienia
+interface TicketSeat {
+  ticketId: number;
+  ticketCode: string;
+  rowLabel: string;
+  seatNumber: number;
+  zoneCode: string;
+  zoneLabel: string;
+  qrImage: string | null;
+}
+
+// Zamówienie z biletami (bilety pogrupowane po orderId)
 interface GroupedOrder {
-  order_id: number;
-  movie_title: string;
-  movie_poster: string | null;
-  movie_duration: number;
-  show_start: string;
-  seats: {
-    reservation_id: number;
-    seat_row: number;
-    seat_spot: number;
-    seat_type: string;
-  }[];
+  orderId: number;
+  orderNumber: string;
+  movieTitle: string;
+  moviePoster: string | null;
+  movieDuration: number;
+  showStart: string;
+  hallName: string;
+  seats: TicketSeat[];
 }
 
 @Component({
   selector: 'app-active-tickets',
   standalone: true,
-  imports: [NgIf, NgFor, DatePipe],
-  templateUrl: './active-tickets.component.html'
+  imports: [NgIf, DatePipe],
+  templateUrl: './active-tickets.component.html',
 })
 export class ActiveTicketsComponent implements OnInit {
   private ticketService = inject(TicketService);
 
-  // Surowa lista z API
-  private rawTickets = signal<ActiveTicket[]>([]);
-  
+  private rawTickets = signal<ApiTicket[]>([]);
+  private qrImages = signal<Record<number, string>>({});
+
   isLoading = signal<boolean>(true);
   errorMsg = signal<string | null>(null);
 
-  // Dynamicznie pogrupowane zamówienia przy użyciu computed
   groupedOrders = computed<GroupedOrder[]>(() => {
-    const tickets = this.rawTickets();
+    const images = this.qrImages();
     const ordersMap = new Map<number, GroupedOrder>();
 
-    tickets.forEach(ticket => {
-      if (!ordersMap.has(ticket.order_id)) {
-        ordersMap.set(ticket.order_id, {
-          order_id: ticket.order_id,
-          movie_title: ticket.movie_title,
-          movie_poster: ticket.movie_poster,
-          movie_duration: ticket.movie_duration,
-          show_start: ticket.show_start,
-          seats: []
+    // backend zwraca bilety rosnąco wg startu seansu (FR-TCK-04), kolejność zamówień zostaje
+    for (const t of this.rawTickets()) {
+      if (!ordersMap.has(t.orderId)) {
+        ordersMap.set(t.orderId, {
+          orderId: t.orderId,
+          orderNumber: t.orderNumber,
+          movieTitle: t.movie.title,
+          moviePoster: t.movie.posterUrl,
+          movieDuration: t.movie.durationMin,
+          showStart: toCinemaLocal(t.startsAt),
+          hallName: t.hall.name,
+          seats: [],
         });
       }
-
-      ordersMap.get(ticket.order_id)!.seats.push({
-        reservation_id: ticket.reservation_id,
-        seat_row: ticket.seat_row,
-        seat_spot: ticket.seat_spot,
-        seat_type: ticket.seat_type
+      ordersMap.get(t.orderId)!.seats.push({
+        ticketId: t.id,
+        ticketCode: t.ticketCode,
+        rowLabel: t.seat.rowLabel,
+        seatNumber: t.seat.seatNumber,
+        zoneCode: t.seat.zoneCode,
+        zoneLabel: t.seat.zoneLabel,
+        qrImage: images[t.id] ?? null,
       });
-    });
+    }
 
-    // Sortujemy fotele wewnątrz zamówienia po rzędzie i miejscu
-    ordersMap.forEach(order => {
-      order.seats.sort((a, b) => a.seat_row - b.seat_row || a.seat_spot - b.seat_spot);
-    });
-
+    ordersMap.forEach((order) => order.seats.sort((a, b) => a.rowLabel.localeCompare(b.rowLabel) || a.seatNumber - b.seatNumber));
     return Array.from(ordersMap.values());
   });
 
@@ -72,21 +80,42 @@ export class ActiveTicketsComponent implements OnInit {
 
   loadTickets(): void {
     this.ticketService.getActiveTickets().subscribe({
-      next: (response) => {
-        if (response.success) {
-          this.rawTickets.set(response.data);
-        }
+      next: async (response) => {
+        this.rawTickets.set(response.data);
         this.isLoading.set(false);
+        await this.renderQrCodes(response.data);
       },
       error: (err) => {
         console.error('Błąd pobierania biletów:', err);
         this.errorMsg.set('Nie udało się załadować aktywnych biletów.');
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
-  getRowLetter(rowNumber: number): string {
-    return String.fromCharCode(64 + rowNumber);
+  /** Kod QR rysujemy z qrContent po stronie przeglądarki (kontrakt API); biblioteka ładowana leniwie. */
+  private async renderQrCodes(tickets: ApiTicket[]) {
+    if (tickets.length === 0) return;
+    const { toDataURL } = await import('qrcode');
+    const images: Record<number, string> = {};
+    for (const t of tickets) {
+      images[t.id] = await toDataURL(t.qrContent, { margin: 1, width: 160 });
+    }
+    this.qrImages.set(images);
+  }
+
+  /** PDF ze wszystkimi biletami zamówienia (FR-TCK-08). */
+  downloadPdf(orderId: number, orderNumber: string): void {
+    this.ticketService.downloadPdf(orderId).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `bilety-${orderNumber}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.errorMsg.set('Nie udało się pobrać pliku PDF.'),
+    });
   }
 }

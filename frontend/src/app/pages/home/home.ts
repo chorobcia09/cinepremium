@@ -1,16 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
-import { Movie, MovieService } from '../../services/movie-service';
+import { HomeData, MovieService } from '../../services/movie-service';
 import { Hero } from './components/hero/hero';
 import { NowPlaying } from './components/now-playing/now-playing';
 import { Upcoming } from './components/upcoming/upcoming';
 import { LoyaltyClub } from './components/loyalty-club/loyalty-club';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
-
-interface HomeData {
-  hero: Movie;
-  nowPlaying: Movie[];
-  upcoming: Movie[];
-}
 
 @Component({
   selector: 'app-home',
@@ -28,17 +22,7 @@ export class Home {
 
   async loadHomeData() {
     try {
-      const heroData = await this.movieService.getHero();
-      const nowPlayingData = await this.movieService.getNowPlaying();
-      const upcomingData = await this.movieService.getUpcoming();
-
-      if (heroData && nowPlayingData && upcomingData) {
-        this.homeData.set({
-          hero: heroData,
-          nowPlaying: nowPlayingData,
-          upcoming: upcomingData,
-        });
-      }
+      this.homeData.set(await this.movieService.getHome());
     } catch (error) {
       console.error('Błąd inicjalizacji strony głównej:', error);
     }
