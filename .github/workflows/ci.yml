@@ -1,0 +1,119 @@
+name: CI
+
+# Testy backendu przy każdym pull requeście i pushu na main. Baza testowa to PostgreSQL w kontenerze usługi
+# (tests/TestCase.php odmawia startu na bazie spoza localhost, więc testy nigdy nie dotkną bazy w chmurze).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (testy, styl, pokrycie)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cinepremium
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: cinepremium_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cinepremium -d cinepremium_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      APP_ENV: testing
+      DB_USERNAME: cinepremium
+      DB_PASSWORD: ci-only-password
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP 8.4 z pcov
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pgsql, mbstring, dom, zip, bcmath, pcntl, gd
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Klucz aplikacji (tylko na czas testów)
+        run: echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
+
+      - name: Pamięć podręczna Composera
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Zależności
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Styl kodu (PSR-12, Pint)
+        run: vendor/bin/pint --test
+
+      - name: Testy z pomiarem pokrycia
+        run: >
+          vendor/bin/phpunit
+          --log-junit junit.xml
+          --coverage-clover coverage.xml
+          --coverage-text --colors=never
+
+      - name: Nieudane testy jako adnotacje
+        if: always()
+        run: php ../.github/scripts/junit-annotations.php junit.xml
+
+      - name: Bramka pokrycia (min. 80% instrukcji w app/)
+        run: php ../.github/scripts/coverage-gate.php coverage.xml 80
+
+      - name: Raporty jako artefakty
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wyniki-testow-backend
+          path: |
+            backend/junit.xml
+            backend/coverage.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  frontend:
+    name: Frontend (build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm install zamiast npm ci: lockfile z nowszego npm bywa odrzucany przez starszy (tak samo jak na Vercelu)
+      - name: Zależności
+        run: npm install --no-audit --no-fund
+
+      - name: Build produkcyjny
+        run: npm run build

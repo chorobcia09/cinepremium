@@ -208,3 +208,17 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 - Dockerfile ma teraz rozszerzenie `gd`; na Render ustawione `PDF_DRIVER=dompdf` w `render.yaml`.
 
 **Nie sprawdzone:** budowanie obrazu Dockera z `gd` (brak Dockera lokalnie), pobieranie plakatów na Render (lokalny PHP nie ma GD; plakaty w danych testowych to SVG z placehold.co, więc i tak byłyby pominięte), wygląd maila z załącznikiem.
+
+## Testy na GitHubie, CI (18.12.2026)
+**Zrobione:** `.github/workflows/ci.yml` (job `backend` i `frontend`), `.github/scripts/coverage-gate.php`. NFR-UTR-04 („każda zmiana uruchamia testy”) i NFR-UTR-02 (styl, 0 błędów w CI) są teraz realizowane automatycznie. Blokadę merge'a trzeba jeszcze włączyć w ustawieniach repozytorium (*Settings → Branches → Branch protection → Require status checks*).
+
+**Pomiar pokrycia lokalnie (pcov, wszystkie testy):** linie 96,5%, metody 89,9%; rezerwacje 99,1%, płatności i zwroty 95,9% (cel NFR-UTR-03: ≥ 80% i całość ≥ 60%). Bramka w CI: **80%** instrukcji w `app/`, żeby wychwycić regres, ale nie blokować drobnych zmian.
+
+**Decyzje:**
+- Baza testowa to kontener `postgres:16` z jednorazowym hasłem; `tests/TestCase.php` nadal odmawia startu na hoście innym niż localhost, więc CI nigdy nie dotknie bazy w chmurze. `APP_KEY` jest losowany w każdym przebiegu.
+- Testy PDF używają `Http::fake` i `preventStrayRequests`, żeby nie łączyć się z internetem (pobieranie plakatów). Testy `PosterImageTest` wymagają rozszerzenia GD, więc lokalnie (XAMPP bez GD) są pomijane, a w CI (GD włączone) się wykonują.
+- Frontend sprawdza tylko build; testy jednostkowe frontendu są stare i nie są uruchamiane.
+
+**Niezweryfikowane lokalnie:** sam przebieg na GitHub Actions (Linux, PHP 8.4 z pcov, wolniejsze maszyny) oraz testy `PosterImageTest`. Pierwszy przebieg może ujawnić różnice środowiska.
+
+**Błąd znaleziony przez pierwszy przebieg CI:** domyślny język aplikacji w `config/app.php` był `en` i polski włączał dopiero `APP_LOCALE=pl` z pliku `.env`. Na środowisku bez tej zmiennej (CI, **Render**) komunikaty walidacji przy polach były po angielsku („The email field is required.”), mimo że dokumentacja wymaga komunikatów po polsku. Poprawka: `config('app.locale')` domyślnie `pl`, a `phpunit.xml` ustawia `APP_LOCALE=pl`. Sprawdzone bez jakiegokolwiek `APP_LOCALE` w środowisku i plikach `.env`.

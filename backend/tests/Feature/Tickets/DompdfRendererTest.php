@@ -5,10 +5,12 @@ namespace Tests\Feature\Tickets;
 use App\Contracts\PdfRenderer;
 use App\Integrations\Dompdf\DompdfRenderer;
 use App\Models\Ticket;
+use App\Support\PosterImage;
 use App\Support\QrImage;
 use App\Support\TicketCodes;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\View;
 use Tests\Support\BuildsOrders;
 use Tests\TestCase;
@@ -22,6 +24,9 @@ class DompdfRendererTest extends TestCase
     {
         parent::setUp();
         config(['services.pdf.driver' => 'dompdf']);
+        PosterImage::forgetCache();
+        Http::fake(['*' => Http::response('', 404)]);   // testy nie łączą się z internetem (plakaty)
+        Http::preventStrayRequests();
     }
 
     public function test_driver_is_selected_by_configuration(): void

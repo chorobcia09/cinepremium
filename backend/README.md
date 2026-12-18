@@ -49,3 +49,10 @@ Przelewy24, generator PDF i model AI działają za interfejsami (NFR-ROZ-01). St
 
 ## Dokumentacja API (OpenAPI)
 Po `php artisan serve`: UI pod `http://localhost:8000/docs/api`, dokument JSON pod `/docs/api.json` (eksport do pliku: `php artisan scramble:export`). Generuje ją `dedoc/scramble` z tras, FormRequestów i Resources. Poza produkcją jest otwarta, na produkcji zamknięta.
+
+## Testy automatyczne na GitHubie (CI)
+Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pull requeście i pushu na `main`:
+- **backend:** PostgreSQL 16 w kontenerze usługi, `composer install`, kontrola stylu (`pint --test`), cały zestaw testów z pomiarem pokrycia (`pcov`) i **bramka pokrycia 80%** instrukcji w `app/` (skrypt `.github/scripts/coverage-gate.php`). Raporty `junit.xml` i `coverage.xml` są w artefaktach przebiegu (zakładka *Actions*, 14 dni).
+- **frontend:** `npm install` i `npm run build`.
+CI nie ma dostępu do żadnych sekretów ani do bazy w chmurze (baza i klucz są jednorazowe). Lokalnie: `php artisan test`.
+
