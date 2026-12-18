@@ -220,3 +220,5 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 - Frontend sprawdza tylko build; testy jednostkowe frontendu są stare i nie są uruchamiane.
 
 **Niezweryfikowane lokalnie:** sam przebieg na GitHub Actions (Linux, PHP 8.4 z pcov, wolniejsze maszyny) oraz testy `PosterImageTest`. Pierwszy przebieg może ujawnić różnice środowiska.
+
+**Błąd znaleziony przez pierwszy przebieg CI:** domyślny język aplikacji w `config/app.php` był `en` i polski włączał dopiero `APP_LOCALE=pl` z pliku `.env`. Na środowisku bez tej zmiennej (CI, **Render**) komunikaty walidacji przy polach były po angielsku („The email field is required.”), mimo że dokumentacja wymaga komunikatów po polsku. Poprawka: `config('app.locale')` domyślnie `pl`, a `phpunit.xml` ustawia `APP_LOCALE=pl`. Sprawdzone bez jakiegokolwiek `APP_LOCALE` w środowisku i plikach `.env`.

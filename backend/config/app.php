@@ -89,7 +89,8 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // Komunikaty walidacji i błędów dla użytkownika są po polsku (lang/pl); domyślnie, także gdy zmienna nie jest ustawiona (np. Render, CI).
+    'locale' => env('APP_LOCALE', 'pl'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
