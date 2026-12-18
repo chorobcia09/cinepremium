@@ -28,7 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: env('TRUSTED_PROXIES') ? array_map('trim', explode(',', env('TRUSTED_PROXIES'))) : null); // za load balancerem TLS
-        $middleware->prepend(SecureTransport::class); // NFR-BEZ-08
+        // NFR-BEZ-08: w grupach (nie globalnie), żeby TrustProxies zdążył ustawić schemat z X-Forwarded-Proto; /up zostaje bez przekierowania
+        $middleware->api(prepend: [SecureTransport::class]);
+        $middleware->web(prepend: [SecureTransport::class]);
         $middleware->prepend(AssignRequestId::class); // NFR-NIE-09: każda odpowiedź, także 404 spoza tras
         $middleware->api(prepend: [ForceJsonResponse::class]);
         $middleware->throttleApi(); // NFR-BEZ-09: 60 żądań/min (limiter „api” w AppServiceProvider)
