@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin
+Disallow: /entry
+Disallow: /account
+Disallow: /orders
+Disallow: /my-tickets
+Disallow: /checkout
+Allow: /

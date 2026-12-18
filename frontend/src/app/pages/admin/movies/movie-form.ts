@@ -36,7 +36,7 @@ interface FieldDef {
         <form [formGroup]="form" (ngSubmit)="save()" class="grid grid-cols-1 sm:grid-cols-2 gap-4" novalidate>
           @for (f of fields; track f.name) {
             <div class="flex flex-col gap-1.5" [class.sm:col-span-2]="f.type === 'textarea' || f.type === 'url' || f.name === 'title'">
-              <label [for]="'mf-' + f.name" class="form-label">{{ 'admin.movies.f.' + f.name | t }}@if (!f.required) { <span class="normal-case text-neutral-500"> ({{ 'admin.optional' | t }})</span> }</label>
+              <label [for]="'mf-' + f.name" class="form-label">{{ 'admin.movies.f.' + f.name | t }}@if (!f.required) { <span class="normal-case text-neutral-400"> ({{ 'admin.optional' | t }})</span> }</label>
               @if (f.type === 'textarea') {
                 <textarea [id]="'mf-' + f.name" rows="4" class="form-input" [formControlName]="f.name"
                           [attr.aria-invalid]="!!error(f.name)" [attr.aria-describedby]="'mf-' + f.name + '-err'"></textarea>

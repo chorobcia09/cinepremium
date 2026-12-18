@@ -98,7 +98,7 @@ jobs:
   frontend:
     name: Frontend (build)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -117,3 +117,21 @@ jobs:
 
       - name: Build produkcyjny
         run: npm run build
+
+      - name: Testy jednostkowe (Vitest)
+        run: npx ng test --watch=false
+
+      # E2E na buildzie z atrapą API (e2e/mock-api.ts): bez backendu i bez zmian danych na produkcji
+      - name: Przeglądarka dla Playwrighta
+        run: npx playwright install --with-deps chromium
+
+      - name: Testy E2E i dostępności (Playwright + axe)
+        run: npm run e2e
+
+      - name: Raport E2E jako artefakt
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raport-e2e
+          path: frontend/playwright-report
+          retention-days: 14
