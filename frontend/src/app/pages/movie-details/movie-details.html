@@ -1,48 +1,58 @@
-@if (movieData()) {
-  <div
-    class="px-7 lg:px-30 py-25 min-h-screen bg-accent-foreground flex flex-row justify-center md:justify-start gap-12"
-  >
-    <div class="w-full basis-1/3 hidden md:flex md:flex-row md:justify-end">
-      <img
-        [src]="[movieData()?.posterUrl]"
-        alt=""
-        class="w-full max-w-72 h-auto object-cover max-h-143"
-      />
-    </div>
-    <div class="flex flex-col gap-5 items-center md:items-start md:gap-2">
-      <h2 class="font-bold text-white text-4xl">
-        {{ movieData()?.title }}
-      </h2>
-      <div class="flex flex-row gap-5 items-center">
-        <div class="flex flex-row gap-1 items-center">
-          <svg class="w-4 h-4 text-yellow-400 fill-yellow-400" lucideStar></svg>
-          <p class="font-bold text-yellow-400 text-lg leading-none">{{ movieData()?.rate }}</p>
-          <p class="text-white/40 font-bold leading-none">/5</p>
+@switch (state()) {
+  @case ('ready') {
+    @if (movieData(); as movie) {
+      <article class="px-4 sm:px-7 lg:px-30 py-12 md:py-20 min-h-screen bg-accent-foreground flex flex-col md:flex-row justify-center md:justify-start gap-8 md:gap-12">
+        <div class="w-full md:basis-1/3 flex md:justify-end justify-center">
+          <img [src]="movie.posterUrl" [alt]="movie.title" class="w-full max-w-64 md:max-w-72 h-auto object-cover max-h-143 rounded-lg" />
         </div>
-        <span class="h-4 w-px bg-white/40"></span>
-        <p class="text-white/80">{{ movieData()?.genre }}</p>
-        <span class="h-4 w-px bg-white/40"></span>
-        <div class="flex flex-row gap-1 items-center">
-          <svg class="w-4 h-4 text-primary" lucideClock></svg>
-          <p class="text-white/80">{{ movieDuration() }}</p>
+        <div class="flex flex-col gap-4 items-center md:items-start md:flex-1">
+          <h1 class="font-bold text-white text-3xl sm:text-4xl text-center md:text-start">{{ movie.title }}</h1>
+          <dl class="flex flex-row flex-wrap gap-x-5 gap-y-2 items-center justify-center md:justify-start text-white/80">
+            <div class="flex flex-row gap-1 items-center">
+              <dt class="sr-only">{{ 'movie.rating' | t }}</dt>
+              <svg class="w-4 h-4 text-yellow-400 fill-yellow-400" lucideStar aria-hidden="true"></svg>
+              <dd class="font-bold text-yellow-400 text-lg leading-none">{{ movie.rate }}<span class="text-white/60 text-sm">{{ 'movie.ratingOf' | t }}</span></dd>
+            </div>
+            <span class="h-4 w-px bg-white/40" aria-hidden="true"></span>
+            <div><dt class="sr-only">{{ 'repertoire.genreLabel' | t }}</dt><dd>{{ movie.genre }}</dd></div>
+            <span class="h-4 w-px bg-white/40" aria-hidden="true"></span>
+            <div class="flex flex-row gap-1 items-center">
+              <dt class="sr-only">{{ 'movie.duration' | t }}</dt>
+              <svg class="w-4 h-4 text-primary" lucideClock aria-hidden="true"></svg>
+              <dd>{{ movieDuration() }}</dd>
+            </div>
+            <span class="h-4 w-px bg-white/40" aria-hidden="true"></span>
+            <div class="flex gap-1">
+              <dt>{{ 'movie.releaseDate' | t }}:</dt>
+              <dd>{{ movie.releaseDate | date: 'd MMMM yyyy' : '' : 'pl' }}</dd>
+            </div>
+          </dl>
+          <div class="flex flex-col items-center md:items-start gap-2 mt-4 max-w-2xl">
+            <h2 class="font-semibold text-white/90">{{ 'movie.description' | t }}</h2>
+            <p class="text-white/80 text-center md:text-start">{{ movie.description }}</p>
+            @if (movie.trailerUrl) {
+              <a [href]="movie.trailerUrl" target="_blank" rel="noopener" class="link mt-2">{{ 'movie.trailer' | t }}</a>
+            }
+          </div>
+          <app-movie-show-picker [movieId]="movie.id" class="mt-6 w-full flex flex-row justify-center md:justify-start" />
         </div>
-      </div>
-      <img
-        [src]="[movieData()?.posterUrl]"
-        alt=""
-        class="flex md:hidden w-full max-w-64 h-auto object-cover"
-      />
-      <div class="flex flex-col items-center md:items-start gap-2 mt-6 max-w-xl">
-        <h3 class="font-semibold text-white/80">Opis filmu</h3>
-        <p class="text-white/80 text-center md:text-start">{{ movieData()?.description }}</p>
-      </div>
-      <app-movie-show-picker [movieId]="movieData()?.id"
-                             [movieTitle]="movieData()?.title || 'Film'"
-                             class="mt-6 w-full flex flex-row justify-center"></app-movie-show-picker>
+      </article>
+    }
+  }
+  @case ('loading') {
+    <div class="flex flex-col gap-7 justify-center items-center w-full h-screen bg-accent-foreground">
+      <hlm-spinner class="text-[2rem] text-white" />
     </div>
-  </div>
-} @else {
-  <div class="flex flex-col gap-7 justify-center items-center w-full h-screen bg-accent-foreground">
-    <hlm-spinner class="text-[2rem] text-white" />
-  </div>
+  }
+  @default {
+    <section class="min-h-[70vh] bg-accent-foreground text-white px-4 py-16 flex flex-col items-center gap-4 text-center">
+      @if (state() === 'not-found') {
+        <h1 class="text-3xl font-black">{{ 'movie.notFound' | t }}</h1>
+        <p class="text-neutral-300">{{ 'movie.notFoundText' | t }}</p>
+      } @else {
+        <p class="text-red-400" role="alert">{{ errorMessage() }}</p>
+      }
+      <a routerLink="/movies" class="link">{{ 'movie.toRepertoire' | t }}</a>
+    </section>
+  }
 }

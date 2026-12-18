@@ -7,6 +7,11 @@
     </a>
 
     <nav class="flex flex-wrap items-center justify-end gap-2 sm:gap-4" [attr.aria-label]="'nav.mainNav' | t">
+      @if (!authService.hasRole('admin', 'entry_staff')) {
+        <a routerLink="/movies" routerLinkActive="text-red-500 bg-red-500/5 border-red-500/20" class="nav-link">
+          {{ 'nav.repertoire' | t }}
+        </a>
+      }
       @if (authService.isLoggedIn()) {
         @switch (authService.role()) {
           @case ('admin') {

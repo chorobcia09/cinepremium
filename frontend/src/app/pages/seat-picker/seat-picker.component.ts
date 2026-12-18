@@ -1,29 +1,40 @@
-import { Component, OnInit, signal, computed, inject } from '@angular/core';
-import { DecimalPipe, NgClass, DatePipe } from '@angular/common';
-import { Router, ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReservationService } from '../../services/reservation.service';
 import { AuthService } from '../../services/auth-service';
 import { MovieService } from '../../services/movie-service';
-import { BookingService, PlanSeat, SeatPlan, ZoneCode } from '../../services/booking.service';
+import { BookingService, PlanSeat, SeatPlan } from '../../services/booking.service';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { apiErrorMessage } from '../../core/api-error';
 
-type SeatType = 'STANDARD' | 'PREMIUM' | 'VIP';
+export const MAX_SEATS = 10; // FR-RES-01
 
-/** Komórka siatki sali: miejsce albo przejście (puste pole planu, NFR-ROZ-03). */
+type SeatState = 'free' | 'selected' | 'taken' | 'unavailable';
+
+/** Komórka siatki: miejsce albo przejście (puste pole planu). */
 interface GridCell {
-  seat: { id: number; number: number; isTaken: boolean; type: SeatType } | null;
+  seat: PlanSeat | null;
 }
 
 interface RoomRow {
-  letter: string;
+  gridRow: number;
+  label: string;
   cells: GridCell[];
 }
 
-const ZONE_TYPE: Record<ZoneCode, SeatType> = { normal: 'STANDARD', premium: 'PREMIUM', vip: 'VIP' };
+type Direction = 'left' | 'right' | 'up' | 'down';
 
+/**
+ * Plan sali seansu (FR-SEAT-01…06) z wyborem 1–10 miejsc (FR-RES-01).
+ * Dostępność (NFR-UZY-02…04): jedno miejsce w kolejności Tab, strzałki przenoszą między fotelami,
+ * Enter i spacja wybierają; czytnik ekranu dostaje pełny opis fotela; status ma też kształt (✓, ×, –);
+ * fotel ma 44×44 px, a szeroki plan przewija się w swoim polu, nie cała strona.
+ */
 @Component({
   selector: 'app-seat-picker',
-  standalone: true,
-  imports: [DecimalPipe, NgClass, DatePipe, RouterLink],
+  imports: [DecimalPipe, DatePipe, RouterLink, TPipe],
   templateUrl: './seat-picker.component.html',
 })
 export class SeatPicker implements OnInit {
@@ -32,115 +43,192 @@ export class SeatPicker implements OnInit {
   private reservationService = inject(ReservationService);
   private movieService = inject(MovieService);
   private booking = inject(BookingService);
+  private i18n = inject(I18nService);
   public authService = inject(AuthService);
 
+  private planEl = viewChild<ElementRef<HTMLElement>>('planGrid');
+
+  readonly maxSeats = MAX_SEATS;
   movieTitle = computed(() => this.reservationService.state().movieTitle);
   startTime = computed(() => this.reservationService.state().startTime);
   hallName = computed(() => this.reservationService.state().hallName);
   selectedSeats = computed(() => this.reservationService.state().selectedSeatIds);
 
   plan = signal<SeatPlan | null>(null);
-  loadError = signal<string | null>(null);
+  state = signal<'loading' | 'ready' | 'not-found' | 'error'>('loading');
+  errorMessage = signal('');
+  movieId = signal<number | null>(null);
   showId: number | null = null;
+
+  /** Komunikat dla czytnika ekranu i limit 10 miejsc. */
+  announcement = signal('');
+  limitReached = signal(false);
+  /** Miejsce, które jest w kolejności Tab (roving tabindex). */
+  focusedSeatId = signal<number | null>(null);
 
   /** Wybór miejsc jest zablokowany, gdy seans się rozpoczął lub jest odwołany (FR-RES-11). */
   bookable = computed(() => this.plan()?.bookable ?? false);
+  isClient = computed(() => this.authService.isLoggedIn() && this.authService.role() === 'client');
+  isStaff = computed(() => this.authService.isLoggedIn() && !!this.authService.role() && this.authService.role() !== 'client');
 
   async ngOnInit() {
     const idParam = this.route.snapshot.paramMap.get('id');
-    if (!idParam) return;
-    this.showId = +idParam;
-
-    // Dane seansu z API, więc działa też po odświeżeniu strony (F5)
-    const info = await this.movieService.getScreening(this.showId);
-    if (!info) {
-      this.loadError.set('Seans nie został znaleziony');
+    const id = Number(idParam);
+    if (!idParam || !Number.isInteger(id) || id <= 0) {
+      this.state.set('not-found');
       return;
     }
-    this.reservationService.updateShowDetails(info.id, info.movieTitle, info.startTime, info.hallName);
+    this.showId = id;
 
-    await this.fetchSeats();
+    try {
+      // dane seansu z API, więc działa też po odświeżeniu strony (F5)
+      const info = await this.movieService.getScreening(id);
+      if (!info) {
+        this.state.set('not-found');
+        return;
+      }
+      this.movieId.set(info.movieId);
+      this.reservationService.updateShowDetails(info.id, info.movieTitle, info.startTime, info.hallName);
+      await this.fetchSeats();
+      this.state.set('ready');
+    } catch (err) {
+      this.errorMessage.set(apiErrorMessage(err, this.i18n.t('seats.loadError')));
+      this.state.set('error');
+    }
   }
 
-  /** GET /screenings/{id}/seats: odświeża plan (np. po 409 z POST /orders). */
+  /** GET /screenings/{id}/seats; usuwa z wyboru miejsca, które w międzyczasie przestały być wolne. */
   async fetchSeats() {
     if (!this.showId) return;
-    try {
-      const plan = await this.booking.getSeatPlan(this.showId);
-      this.plan.set(plan);
-      // usuń z wyboru miejsca, które w międzyczasie przestały być wolne
-      const free = new Set(plan.seats.filter((s) => s.availability === 'free').map((s) => s.id));
-      const kept = this.selectedSeats().filter((id) => free.has(id));
-      if (kept.length !== this.selectedSeats().length) this.reservationService.updateSeats(kept);
-    } catch (err) {
-      console.error('Błąd pobierania planu sali:', err);
-      this.loadError.set('Nie udało się pobrać planu sali.');
+    const plan = await this.booking.getSeatPlan(this.showId);
+    this.plan.set(plan);
+    const free = new Set(plan.seats.filter((s) => s.availability === 'free').map((s) => s.id));
+    const kept = this.selectedSeats().filter((id) => free.has(id));
+    if (kept.length !== this.selectedSeats().length) this.reservationService.updateSeats(kept);
+    if (!this.focusedSeatId() || !plan.seats.some((s) => s.id === this.focusedSeatId())) {
+      this.focusedSeatId.set((plan.seats.find((s) => s.availability === 'free') ?? this.orderedSeats()[0])?.id ?? null);
     }
   }
 
   roomRows = computed<RoomRow[]>(() => {
     const plan = this.plan();
-    if (!plan || plan.seats.length === 0) return [];
-
+    if (!plan) return [];
     const byRow = new Map<number, PlanSeat[]>();
     for (const s of plan.seats) {
       if (!byRow.has(s.gridRow)) byRow.set(s.gridRow, []);
       byRow.get(s.gridRow)!.push(s);
     }
-
     return [...byRow.keys()]
       .sort((a, b) => a - b)
       .map((gridRow) => {
         const seats = byRow.get(gridRow)!;
         const byColumn = new Map(seats.map((s) => [s.gridColumn, s]));
         const cells: GridCell[] = [];
-        for (let col = 1; col <= plan.gridColumns; col++) {
-          const s = byColumn.get(col);
-          cells.push({
-            seat: s
-              ? { id: s.id, number: s.seatNumber, isTaken: s.availability !== 'free', type: ZONE_TYPE[s.zoneCode] }
-              : null,
-          });
-        }
-        return { letter: seats[0].rowLabel, cells };
+        for (let col = 1; col <= plan.gridColumns; col++) cells.push({ seat: byColumn.get(col) ?? null });
+        return { gridRow, label: seats[0].rowLabel, cells };
       });
   });
 
+  private orderedSeats = computed(() =>
+    [...(this.plan()?.seats ?? [])].sort((a, b) => a.gridRow - b.gridRow || a.gridColumn - b.gridColumn),
+  );
+
   selectedSeatsDetails = computed(() => {
     const selected = new Set(this.selectedSeats());
-    return (this.plan()?.seats ?? [])
-      .filter((s) => selected.has(s.id))
-      .map((s) => ({ id: s.id, row: s.rowLabel, number: s.seatNumber, type: s.zoneLabel }));
+    return this.orderedSeats().filter((s) => selected.has(s.id));
   });
 
   /** Kwota orientacyjna z cen stref; ostateczną liczy serwer (NFR-BEZ-05). */
-  totalPrice = computed(() => {
-    const selected = new Set(this.selectedSeats());
-    return (this.plan()?.seats ?? []).filter((s) => selected.has(s.id)).reduce((sum, s) => sum + Number(s.pricePln), 0);
-  });
+  totalPrice = computed(() => this.selectedSeatsDetails().reduce((sum, s) => sum + Number(s.pricePln), 0));
 
-  zonePrice(code: ZoneCode): string {
-    const zone = this.plan()?.zones.find((z) => z.code === code);
-    return zone ? Number(zone.pricePln).toFixed(0) : '–';
+  seatState(seat: PlanSeat): SeatState {
+    if (seat.availability === 'taken') return 'taken';
+    if (seat.availability === 'unavailable') return 'unavailable';
+    return this.selectedSeats().includes(seat.id) ? 'selected' : 'free';
   }
 
-  isSelected(seatId: number): boolean {
-    return this.selectedSeats().includes(seatId);
+  seatLabel(seat: PlanSeat): string {
+    const state = this.seatState(seat);
+    const key = { free: 'seats.stateFree', selected: 'seats.stateSelected', taken: 'seats.stateTaken', unavailable: 'seats.stateUnavailable' }[state];
+    return this.i18n.t('seats.seatLabel', {
+      hall: this.hallName(),
+      row: seat.rowLabel,
+      seat: seat.seatNumber,
+      zone: seat.zoneLabel,
+      price: Number(seat.pricePln).toFixed(2).replace('.', ','),
+      state: this.i18n.t(key),
+    });
   }
 
-  toggleSeat(seat: { id: number; isTaken: boolean }) {
-    if (seat.isTaken || !this.bookable()) return;
+  seatSymbol(seat: PlanSeat): string {
+    return { free: String(seat.seatNumber), selected: '✓', taken: '×', unavailable: '–' }[this.seatState(seat)];
+  }
 
-    const currentIds = this.selectedSeats();
-    if (!currentIds.includes(seat.id) && currentIds.length >= 10) return; // FR-RES-01: najwyżej 10 miejsc
+  toggleSeat(seat: PlanSeat) {
+    this.focusedSeatId.set(seat.id);
+    if (seat.availability !== 'free' || !this.bookable()) return;
 
-    const newIds = currentIds.includes(seat.id) ? currentIds.filter((id) => id !== seat.id) : [...currentIds, seat.id];
-    this.reservationService.updateSeats(newIds);
+    const current = this.selectedSeats();
+    const labelParams = { row: seat.rowLabel, seat: seat.seatNumber };
+    if (current.includes(seat.id)) {
+      this.reservationService.updateSeats(current.filter((id) => id !== seat.id));
+      this.limitReached.set(false);
+      this.announcement.set(this.i18n.t('seats.announceRemoved', labelParams));
+      return;
+    }
+    if (current.length >= MAX_SEATS) {
+      this.limitReached.set(true);
+      this.announcement.set(this.i18n.t('seats.limit'));
+      return;
+    }
+    this.reservationService.updateSeats([...current, seat.id]);
+    this.announcement.set(this.i18n.t('seats.announceAdded', labelParams));
+  }
+
+  removeSeat(seat: PlanSeat) {
+    this.reservationService.updateSeats(this.selectedSeats().filter((id) => id !== seat.id));
+    this.limitReached.set(false);
+  }
+
+  onSeatKey(event: KeyboardEvent, seat: PlanSeat) {
+    const dir: Record<string, Direction> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+    const d = dir[event.key];
+    if (d) {
+      event.preventDefault();
+      const next = this.neighbour(seat, d);
+      if (next) this.focusSeat(next.id);
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      const seats = this.orderedSeats();
+      const target = event.key === 'Home' ? seats[0] : seats[seats.length - 1];
+      if (target) this.focusSeat(target.id);
+    }
+  }
+
+  /** Najbliższe miejsce w danym kierunku: w rzędzie następne po kolumnie, w pionie najbliższa kolumna w sąsiednim rzędzie. */
+  neighbour(seat: PlanSeat, dir: Direction): PlanSeat | null {
+    const seats = this.orderedSeats();
+    if (dir === 'left' || dir === 'right') {
+      const row = seats.filter((s) => s.gridRow === seat.gridRow);
+      const sorted = dir === 'right' ? row : [...row].reverse();
+      return sorted.find((s) => (dir === 'right' ? s.gridColumn > seat.gridColumn : s.gridColumn < seat.gridColumn)) ?? null;
+    }
+    const rows = [...new Set(seats.map((s) => s.gridRow))].sort((a, b) => a - b);
+    const idx = rows.indexOf(seat.gridRow) + (dir === 'down' ? 1 : -1);
+    if (idx < 0 || idx >= rows.length) return null;
+    const candidates = seats.filter((s) => s.gridRow === rows[idx]);
+    return candidates.reduce<PlanSeat | null>(
+      (best, s) => (!best || Math.abs(s.gridColumn - seat.gridColumn) < Math.abs(best.gridColumn - seat.gridColumn) ? s : best),
+      null,
+    );
+  }
+
+  private focusSeat(id: number) {
+    this.focusedSeatId.set(id);
+    setTimeout(() => this.planEl()?.nativeElement.querySelector<HTMLElement>(`[data-seat-id="${id}"]`)?.focus());
   }
 
   goToCheckout() {
-    if (this.selectedSeats().length > 0 && this.showId) {
-      this.router.navigate(['/checkout']);
-    }
+    if (this.selectedSeats().length > 0 && this.showId && this.bookable()) this.router.navigate(['/checkout']);
   }
 }

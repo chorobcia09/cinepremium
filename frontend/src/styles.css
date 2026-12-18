@@ -158,3 +158,38 @@
     @apply text-red-400 underline underline-offset-2 hover:text-red-300;
   }
 }
+
+/* Plan sali (NFR-UZY-03, 04): fotel 44×44 px, status kolorem i kształtem */
+@layer components {
+  .seat {
+    @apply flex h-11 w-11 items-center justify-center rounded-md border text-xs font-bold transition-colors;
+  }
+  .seat-chip {
+    @apply flex h-5 w-5 items-center justify-center rounded-sm border border-white/20 text-[10px] font-bold;
+  }
+  .seat-free {
+    @apply cursor-pointer hover:brightness-125;
+  }
+  .seat-free[aria-disabled='true'] {
+    @apply cursor-not-allowed opacity-50;
+  }
+  .seat-selected {
+    @apply cursor-pointer border-red-300 bg-red-600 text-white;
+  }
+  .seat-taken {
+    @apply cursor-not-allowed border-white/10 bg-white/10 text-neutral-400;
+  }
+  .seat-unavailable {
+    @apply cursor-not-allowed border-dashed border-white/20 text-neutral-400;
+    background: repeating-linear-gradient(45deg, transparent 0 4px, rgb(255 255 255 / 0.08) 4px 8px);
+  }
+  .zone-normal {
+    @apply border-white/30 bg-white/20 text-white;
+  }
+  .zone-premium {
+    @apply border-blue-300/60 bg-blue-600/50 text-blue-50;
+  }
+  .zone-vip {
+    @apply border-amber-300/60 bg-amber-500/45 text-amber-50;
+  }
+}

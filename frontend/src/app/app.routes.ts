@@ -35,6 +35,7 @@ export const routes: Routes = [
   },
   { path: 'terms', data: { kind: 'terms' }, loadComponent: () => import('./pages/legal/legal-page').then((m) => m.LegalPage) },
   { path: 'privacy', data: { kind: 'privacy' }, loadComponent: () => import('./pages/legal/legal-page').then((m) => m.LegalPage) },
+  { path: 'movies', loadComponent: () => import('./pages/repertoire/repertoire').then((m) => m.Repertoire) },
   { path: 'movie/:id', loadComponent: () => import('./pages/movie-details/movie-details').then((m) => m.MovieDetails) },
   {
     path: 'show/:id', // plan sali seansu (screeningId), podgląd dla gości (FR-SEAT-06)

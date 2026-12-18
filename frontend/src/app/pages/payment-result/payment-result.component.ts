@@ -2,6 +2,10 @@ import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BookingService, Order } from '../../services/booking.service';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { apiErrorMessage } from '../../core/api-error';
+import { CINEMA_TIMEZONE } from '../../core/api.config';
 
 /**
  * Strona powrotu z płatności (FR-PAY-07): bramka odsyła klienta na /orders/{id}/payment-result.
@@ -10,56 +14,56 @@ import { BookingService, Order } from '../../services/booking.service';
  */
 @Component({
   selector: 'app-payment-result',
-  standalone: true,
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, TPipe],
   template: `
-    <div class="min-h-screen bg-[#09090b] text-white px-4 py-16 flex flex-col items-center font-sans">
-      <div class="w-full max-w-lg bg-[#121214] border border-zinc-800/60 rounded-2xl p-8 shadow-2xl text-center flex flex-col gap-5">
+    <div class="min-h-screen bg-[#09090b] text-white px-4 py-16 flex flex-col items-center">
+      <div class="w-full max-w-lg bg-[#121214] border border-zinc-800/60 rounded-2xl p-8 shadow-2xl text-center flex flex-col gap-5" aria-live="polite">
         @if (error()) {
-          <p class="text-red-400 text-sm" role="alert">{{ error() }}</p>
+          <p class="text-red-300 text-sm" role="alert">{{ error() }}</p>
+          <a routerLink="/" class="link text-sm">{{ 'common.backHome' | t }}</a>
         } @else if (!order()) {
-          <p class="text-zinc-400 text-sm">Sprawdzanie płatności…</p>
+          <p class="text-neutral-300 text-sm">{{ 'payment.checking' | t }}</p>
         } @else {
           <h1 class="text-2xl font-black tracking-tight">
             @switch (order()!.status) {
-              @case ('paid') { Dziękujemy, zamówienie opłacone }
-              @case ('completed') { Zamówienie zrealizowane }
-              @case ('pending_payment') { Oczekujemy na potwierdzenie płatności }
-              @case ('late_payment_refund') { Płatność przyszła za późno }
+              @case ('paid') { {{ 'payment.titlePaid' | t }} }
+              @case ('completed') { {{ 'payment.titleCompleted' | t }} }
+              @case ('pending_payment') { {{ 'payment.titlePending' | t }} }
+              @case ('late_payment_refund') { {{ 'payment.titleLate' | t }} }
               @default { {{ order()!.statusLabel }} }
             }
           </h1>
-          <p class="text-xs text-zinc-500 uppercase tracking-widest">Zamówienie {{ order()!.orderNumber }}</p>
-          <p class="text-zinc-300 text-sm">Status: <span class="font-bold">{{ order()!.statusLabel }}</span></p>
-          <p class="text-zinc-300 text-sm">Kwota: <span class="font-bold">{{ order()!.amountPln | number: '1.2-2' }} PLN</span></p>
+          <p class="text-xs text-neutral-400 uppercase tracking-widest">{{ 'payment.order' | t: { number: order()!.orderNumber } }}</p>
+          <p class="text-neutral-200 text-sm">{{ 'payment.status' | t }}: <span class="font-bold">{{ order()!.statusLabel }}</span></p>
+          <p class="text-neutral-200 text-sm">{{ 'payment.amount' | t }}: <span class="font-bold">{{ order()!.amountPln | number: '1.2-2' : 'pl' }} zł</span></p>
 
           @if (isPaid()) {
-            <p class="text-sm text-zinc-400">Bilety w formacie PDF wysłaliśmy na Twój adres e-mail. Znajdziesz je też w zakładce „Moje bilety”.</p>
-            <a routerLink="/my-tickets" class="bg-red-600 hover:bg-red-500 rounded-xl py-3 text-xs font-extrabold uppercase tracking-wide">Moje bilety</a>
+            <p class="text-sm text-neutral-300">{{ 'payment.paidInfo' | t }}</p>
+            <a routerLink="/my-tickets" class="btn-primary">{{ 'payment.myTickets' | t }}</a>
           } @else if (order()!.status === 'pending_payment') {
             @if (polling()) {
-              <p class="text-xs text-zinc-500">Sprawdzamy status co kilka sekund…</p>
+              <p class="text-xs text-neutral-400">{{ 'payment.pollingInfo' | t }}</p>
             }
             @if (canRetry()) {
-              <button type="button" (click)="retry()" [disabled]="retrying()"
-                      class="bg-red-600 hover:bg-red-500 disabled:opacity-40 rounded-xl py-3 text-xs font-extrabold uppercase tracking-wide">
-                Ponów płatność
+              <p class="text-sm text-neutral-300">{{ 'payment.pendingInfo' | t: { time: deadline() } }}</p>
+              <button type="button" class="btn-primary" (click)="retry()" [disabled]="retrying()">
+                {{ (retrying() ? 'payment.retrying' : 'payment.retry') | t }}
               </button>
             }
           } @else if (order()!.status === 'late_payment_refund') {
-            <p class="text-sm text-zinc-400">Wpłata została zatwierdzona po czasie przewidzianym na płatność. Zwrócimy całą kwotę i wyślemy potwierdzenie e-mailem.</p>
+            <p class="text-sm text-neutral-300">{{ 'payment.lateInfo' | t }}</p>
           }
           @if (message()) {
-            <p class="text-xs text-amber-400" role="alert">{{ message() }}</p>
+            <p class="text-sm text-amber-300" role="alert">{{ message() }}</p>
           }
-          <a routerLink="/" class="text-xs text-zinc-500 hover:text-zinc-300 underline">Wróć na stronę główną</a>
+          <a routerLink="/" class="link text-sm">{{ 'common.backHome' | t }}</a>
         }
       </div>
     </div>
-  `,
-})
+  `,})
 export class PaymentResultComponent implements OnInit, OnDestroy {
   private booking = inject(BookingService);
+  private i18n = inject(I18nService);
 
   id = input.required<string>();
 
@@ -72,6 +76,13 @@ export class PaymentResultComponent implements OnInit, OnDestroy {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   isPaid = computed(() => ['paid', 'completed'].includes(this.order()?.status ?? ''));
+  /** Termin płatności (15 min od utworzenia) w czasie kina, np. „14:35”. */
+  deadline = computed(() => {
+    const iso = this.order()?.paymentDeadline;
+    return iso
+      ? new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: CINEMA_TIMEZONE }).format(new Date(iso))
+      : '';
+  });
   canRetry = computed(() => !!this.order()?.actions.some((a) => a.code === 'retry_payment'));
 
   async ngOnInit() {
@@ -87,8 +98,7 @@ export class PaymentResultComponent implements OnInit, OnDestroy {
     try {
       this.order.set(await this.booking.getOrder(+this.id()));
     } catch (e) {
-      console.error('Błąd pobierania zamówienia:', e);
-      this.error.set('Nie udało się pobrać zamówienia.');
+      this.error.set(apiErrorMessage(e, this.i18n.t('payment.loadError')));
     }
   }
 
@@ -118,9 +128,9 @@ export class PaymentResultComponent implements OnInit, OnDestroy {
         window.location.href = result.paymentUrl;
         return;
       }
-      this.message.set(result.paymentError ?? 'Bramka płatności jest chwilowo niedostępna. Spróbuj ponownie za chwilę.');
-    } catch (e: any) {
-      this.message.set(e?.error?.message ?? 'Nie można ponowić płatności.');
+      this.message.set(result.paymentError ?? this.i18n.t('payment.gatewayDown'));
+    } catch (e) {
+      this.message.set(apiErrorMessage(e, this.i18n.t('payment.retryError')));
       await this.load();
     } finally {
       this.retrying.set(false);
