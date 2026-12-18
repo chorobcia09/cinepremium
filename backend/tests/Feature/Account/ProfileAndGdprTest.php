@@ -128,6 +128,39 @@ class ProfileAndGdprTest extends TestCase
         $this->assertNull($staff->fresh()->anonymized_at);
     }
 
+    public function test_billing_data_is_anonymized_after_the_five_year_retention_period(): void
+    {
+        $old = User::factory()->create(['email' => 'stary@example.com', 'first_name' => 'Stefan']);
+        $recent = User::factory()->create(['first_name' => 'Rafał']);
+        $mixed = User::factory()->create(['first_name' => 'Mirek']);
+        $noOrders = User::factory()->create(['first_name' => 'Nowy']);
+        $oldOrder = $this->orderFor($old);
+        $oldOrder->forceFill(['created_at' => now()->subYears(5)->subDay(), 'expires_at' => now()->subYears(5)->subDay()->addMinutes(17)])->save();
+        $this->orderFor($recent);
+        $mixedOld = $this->orderFor($mixed);
+        $mixedOld->forceFill(['created_at' => now()->subYears(6), 'expires_at' => now()->subYears(6)->addMinutes(17)])->save();
+        $this->orderFor($mixed);   // świeże zamówienie chroni konto
+        $token = $old->createToken('api');
+
+        $this->artisan('accounts:anonymize')->assertSuccessful();
+
+        $old->refresh();
+        $this->assertSame('Anonim', $old->first_name);
+        $this->assertSame("anon-{$old->id}@anonim.invalid", $old->email);
+        $this->assertFalse($old->is_active);
+        $this->assertNotNull($old->anonymized_at);
+        $this->assertSame(0, $old->tokens()->count());
+        $this->assertSame($old->id, $oldOrder->fresh()->user_id);   // rozliczenia zostają
+        foreach ([$recent, $mixed, $noOrders] as $kept) {
+            $this->assertNull($kept->fresh()->anonymized_at, $kept->first_name);
+            $this->assertTrue($kept->fresh()->is_active);
+        }
+        $this->assertNotNull($token);
+
+        $this->artisan('accounts:anonymize')->assertSuccessful();   // idempotentnie
+        $this->assertSame('Anonim', $old->fresh()->first_name);
+    }
+
     private function orderFor(User $user): Order
     {
         $hall = Hall::factory()->withSeats(1, 1)->create();

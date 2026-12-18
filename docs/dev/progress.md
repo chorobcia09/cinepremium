@@ -171,3 +171,28 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 - `composer audit` zgłasza 3 ostrzeżenia: `laravel/pint` (narzędzie deweloperskie) i dwa dla `symfony/yaml` (zależność pośrednia). Do przejrzenia przy aktualizacji zależności.
 
 **Weryfikacja:** 332 testy, 2259 asercji.
+
+## Audyt zgodności z PDF (18.12.2026, po fazie 9)
+**Metoda:** świeża ekstrakcja tekstu z PDF (`pdftotext -enc UTF-8`) i porównanie maszynowe oraz ręczne:
+1. Wszystkie cytaty „…” z PDF (81) obecne w `docs/spec`; komunikaty i etykiety z PDF występują w kodzie (siedem „braków” to artefakty układu kolumn PDF albo napisy interfejsu, nie API).
+2. Schemat bazy z działającego PostgreSQL (`information_schema`, `pg_constraint`, `pg_indexes`) porównany kolumna po kolumnie z tabelą 2.4.4: typy, NULL, UNIQUE, CHECK, FK `ON DELETE RESTRICT`, indeksy, EXCLUDE, indeks częściowy rezerwacji, FK złożony. **Zgodny.**
+3. Każda liczba z jednostką (minuty, limity, SLA itd.) z PDF sprawdzona w spec (22 „braki” to odmiany gramatyczne albo wartości, które są w spec w innej formie).
+4. PSPEC 1.0–7.0, tablice 4.1/4.3/5.2/6.0 i punkty końcowe 5.3 przeczytane z PDF i porównane z kodem.
+5. DFD poziomu 0, 1 (część 1) i 4.0 poziomu 2 porównane wizualnie z renderem stron: wszystkie przepływy K1–K14, F1–F17, F36–F42, F18–F22, F43 zgodne (wcześniej niesprawdzone).
+
+**Znalezione niezgodności i poprawki:**
+- **NFR-DAN-05 / 5.1 Komponenty (Harmonogram):** brakowało anonimizacji danych rozliczeniowych po 5 latach. Dodane `AccountService::anonymizeExpiredBillingData()` w poleceniu `accounts:anonymize` (co godzinę): Klient, którego **ostatnie** zamówienie jest starsze niż `BILLING_RETENTION_YEARS` (5), zostaje zanonimizowany i dezaktywowany; zamówienia i płatności zostają (Z11). Interpretacja: PDF mówi tylko „po 5 latach automatyczna anonimizacja”, więc liczymy od ostatniego zamówienia, żeby nie anonimizować aktywnych klientów.
+- **NFR-BEZ-08:** brakowało wymuszenia HTTPS i HSTS. Dodany `SecureTransport` (włączany `FORCE_HTTPS`, domyślnie w produkcji): HTTP → 301 (metody bezpieczne) lub 400, odpowiedź HTTPS ma `Strict-Transport-Security`; `TRUSTED_PROXIES` dla load balancera. TLS 1.2+ i SPF/DKIM/DMARC to konfiguracja serwera i DNS, poza kodem.
+- **6.4 `ticket_count`:** limit w raporcie kasowym był 1 000 000 zamiast 2 147 483 647. Poprawione.
+
+**Świadome odstępstwa i rozszerzenia (nie błędy, ale nie są 1:1 co do litery):**
+- Zapowiedzi (FR-MOV-03) pomijają filmy zarchiwizowane (`is_active = false`); PSPEC 2.0 filtra `is_active` dla zapowiedzi nie podaje.
+- Seans można dodać lub zmienić tylko na przyszłość oraz nie na zarchiwizowany film (PSPEC 2.0 wymaga tylko `starts_at < ends_at` i braku kolizji).
+- Przerwa 15 min jest przedziałem półotwartym `[start, koniec + 15 min)`: następny seans może zacząć się dokładnie 15 min po końcu (FR-ADM-04: „minimalna 15-minutowa przerwa”). PDF zapisuje przedział nawiasem domkniętym, co wprost czytane wykluczałoby dokładnie 15 min.
+- Zdarzenie „opłacenie” powstaje przy sygnale opłacenia (webhook), a nie przy powrocie klienta; czas zakupu bierzemy z pamięci podręcznej (faza 8).
+- KPI zwraca `value: null` + `display: "brak danych"` zamiast samego napisu w polu liczbowym (typowanie JSON).
+- Kody w API po angielsku z polskimi etykietami (`statusLabel`), zgodnie z decyzją użytkownika.
+
+**Niezmierzone (wymagają środowiska, nie kodu):** wydajność NFR-WYD-01/02/07/09 i obciążenie NFR-SKA-03, pokrycie testami NFR-UTR-03 (brak pcov/xdebug), CI blokujące merge NFR-UTR-04, kopie zapasowe i alerty 5xx NFR-NIE-06/09, SPF/DKIM/DMARC. Prawdziwe sterowniki P24, poczty, PDF z kodem QR ≥ 35 mm i modelu AI są nadal fake.
+
+**Weryfikacja:** 337 testów, 2289 asercji (nowe: anonimizacja po 5 latach z przypadkami granicznymi i idempotencją, ograniczenie zgody RODO w bazie, HSTS i HTTPS).

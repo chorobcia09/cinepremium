@@ -206,20 +206,52 @@ class AccountService
             ->where('is_active', false)
             ->whereNull('anonymized_at')
             ->each(function (User $user) use (&$count) {
+                $this->anonymize($user);
+                $count++;
+            });
+
+        return $count;
+    }
+
+    /**
+     * Harmonogram: anonimizacja danych rozliczeniowych po okresie przechowywania (NFR-DAN-05, 5 lat, wymóg podatkowy).
+     * Dotyczy Klientów, których ostatnie zamówienie jest starsze niż okres przechowywania. Konto zostaje wtedy
+     * dezaktywowane, a historia zamówień i płatności pozostaje bez danych osobowych (Z11).
+     */
+    public function anonymizeExpiredBillingData(): int
+    {
+        $threshold = CarbonImmutable::now()->subYears((int) config('app.billing_retention_years'));
+        $count = 0;
+        User::query()
+            ->where('role', UserRole::Client)
+            ->whereNull('anonymized_at')
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('orders')->whereColumn('orders.user_id', 'users.id'))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('orders')->whereColumn('orders.user_id', 'users.id')->where('orders.created_at', '>=', $threshold))
+            ->each(function (User $user) use (&$count) {
                 DB::transaction(function () use ($user) {
-                    DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-                    DB::table('email_verification_tokens')->where('user_id', $user->id)->delete();
-                    $user->forceFill([
-                        'first_name' => 'Anonim',
-                        'last_name' => 'Anonim',
-                        'email' => "anon-{$user->id}@anonim.invalid",
-                        'anonymized_at' => CarbonImmutable::now(),
-                    ])->save();
+                    $user->forceFill(['is_active' => false])->save();
+                    $user->tokens()->delete();
+                    $this->anonymize($user);
                 });
                 $count++;
             });
 
         return $count;
+    }
+
+    /** Z11: rekord User zostaje, a dane osobowe są zastępowane (unikalny e-mail), tokeny jednorazowe usunięte. */
+    private function anonymize(User $user): void
+    {
+        DB::transaction(function () use ($user) {
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            DB::table('email_verification_tokens')->where('user_id', $user->id)->delete();
+            $user->forceFill([
+                'first_name' => 'Anonim',
+                'last_name' => 'Anonim',
+                'email' => "anon-{$user->id}@anonim.invalid",
+                'anonymized_at' => CarbonImmutable::now(),
+            ])->save();
+        });
     }
 
     /**

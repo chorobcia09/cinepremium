@@ -72,6 +72,12 @@ return [
     */
     'cinema_timezone' => env('CINEMA_TIMEZONE', 'Europe/Warsaw'),
 
+    // NFR-BEZ-08: wymuszenie HTTPS i HSTS (domyślnie włączone w produkcji).
+    'force_https' => (bool) env('FORCE_HTTPS', env('APP_ENV') === 'production'),
+
+    // NFR-DAN-05: dane rozliczeniowe są przechowywane 5 lat, potem następuje automatyczna anonimizacja.
+    'billing_retention_years' => (int) env('BILLING_RETENTION_YEARS', 5),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

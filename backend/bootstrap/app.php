@@ -4,6 +4,7 @@ use App\Exceptions\ApiException;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\SecureTransport;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up', // NFR-NIE-09
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES') ? array_map('trim', explode(',', env('TRUSTED_PROXIES'))) : null); // za load balancerem TLS
+        $middleware->prepend(SecureTransport::class); // NFR-BEZ-08
         $middleware->prepend(AssignRequestId::class); // NFR-NIE-09: każda odpowiedź, także 404 spoza tras
         $middleware->api(prepend: [ForceJsonResponse::class]);
         $middleware->throttleApi(); // NFR-BEZ-09: 60 żądań/min (limiter „api” w AppServiceProvider)

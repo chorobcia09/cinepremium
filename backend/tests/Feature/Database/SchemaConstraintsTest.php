@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\PricingZone;
 use App\Models\Reservation;
 use App\Models\Screening;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -171,5 +172,19 @@ class SchemaConstraintsTest extends TestCase
             'unit_price_pln' => '25.00',
             'status' => $status,
         ]);
+    }
+
+    public function test_client_requires_gdpr_consent_but_staff_does_not(): void
+    {
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage('users_client_consent_check');
+        User::factory()->create(['gdpr_consent_at' => null]);
+    }
+
+    public function test_staff_may_have_no_gdpr_consent(): void
+    {
+        $staff = User::factory()->entryStaff()->create();
+        $this->assertNull($staff->gdpr_consent_at);
+        $this->assertDatabaseHas('users', ['id' => $staff->id]);
     }
 }

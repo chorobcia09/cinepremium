@@ -15,7 +15,7 @@ class UpsertBoxOfficeReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ticketCount' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'ticketCount' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'revenuePln' => ['required', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
         ];
     }
