@@ -1,0 +1,110 @@
+<section class="min-h-screen bg-[#09090b] text-white px-4 md:px-12 lg:px-30 py-10 flex flex-col items-center" aria-labelledby="orders-title">
+  <div class="w-full max-w-4xl mb-8">
+    <h1 id="orders-title" class="text-3xl md:text-4xl font-black tracking-tight">{{ 'orders.title' | t }}</h1>
+    <p class="text-sm text-neutral-300 mt-2">{{ 'orders.subtitle' | t }}</p>
+  </div>
+
+  <div class="w-full max-w-4xl flex flex-col gap-6">
+    @if (error()) {
+      <p class="text-sm text-red-300 bg-red-950/30 border border-red-900 rounded-lg p-4" role="alert">{{ error() }}</p>
+    } @else if (orders() === null) {
+      <p class="text-sm text-neutral-300" role="status">{{ 'orders.loading' | t }}</p>
+    } @else {
+      @for (order of orders(); track order.id) {
+        <article class="bg-[#121214] border border-zinc-800/60 rounded-2xl p-5 md:p-6 flex flex-col gap-4" [attr.aria-labelledby]="'order-' + order.id">
+          <header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div class="flex gap-4">
+              @if (order.screening?.movie?.posterUrl; as poster) {
+                <img [src]="poster" alt="" class="hidden sm:block w-16 h-24 object-cover rounded-lg border border-zinc-800 shrink-0" />
+              }
+              <div>
+                <h2 [id]="'order-' + order.id" class="text-lg font-black uppercase tracking-tight">{{ order.screening?.movie?.title }}</h2>
+                @if (order.screening; as s) {
+                  <p class="text-sm text-neutral-200 mt-1">
+                    {{ local(s.startsAt) | date: "EEEE, d MMMM yyyy, HH:mm" : '' : 'pl' }}
+                    @if (s.hall) { • {{ s.hall.name }} }
+                  </p>
+                }
+                <p class="text-xs text-neutral-400 mt-1 font-mono">
+                  {{ 'orders.number' | t: { number: order.orderNumber } }} · {{ 'orders.createdAt' | t: { date: (local(order.createdAt) | date: 'd.MM.yyyy, HH:mm') ?? '' } }}
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-col items-start sm:items-end gap-1">
+              <span class="status-badge" [attr.data-status]="order.status">{{ order.statusLabel }}</span>
+              @if (order.refundStatusLabel) {
+                <span class="text-xs text-neutral-300">{{ 'orders.refund' | t: { label: order.refundStatusLabel } }}</span>
+              }
+            </div>
+          </header>
+
+          <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-t border-zinc-800/60 pt-4">
+            <div>
+              <h3 class="text-xs uppercase tracking-widest text-neutral-400 font-bold mb-1">{{ 'orders.seats' | t }}</h3>
+              <ul class="text-sm text-neutral-200 flex flex-wrap gap-x-4 gap-y-1">
+                @for (seat of order.seats ?? []; track seat.reservationId) {
+                  <li>{{ 'orders.seat' | t: { row: seat.rowLabel, seat: seat.seatNumber } }} <span class="text-neutral-400">({{ seat.zoneLabel }})</span></li>
+                }
+              </ul>
+            </div>
+            <p class="text-sm text-neutral-300">{{ 'orders.amount' | t }}: <span class="text-lg font-black text-white">{{ order.amountPln | number: '1.2-2' : 'pl' }} zł</span></p>
+          </div>
+
+          @if (msLeft(order) !== null) {
+            <p class="text-sm text-amber-200" role="timer" aria-live="off">
+              @if (msLeft(order)! > 0) {
+                {{ 'orders.timeLeft' | t: { time: countdown(order) } }}
+              } @else {
+                {{ 'orders.timeUp' | t }}
+              }
+            </p>
+          }
+
+          @if (actionError()?.id === order.id) {
+            <p class="text-sm text-red-300" role="alert">{{ actionError()!.text }}</p>
+          }
+
+          @if (confirmCancelId() === order.id) {
+            <div class="border border-red-900 bg-red-950/30 rounded-xl p-4 flex flex-col gap-3" role="group" [attr.aria-labelledby]="'cancel-q-' + order.id">
+              <p [id]="'cancel-q-' + order.id" class="text-sm text-neutral-100">
+                {{ (order.status === 'paid' ? 'orders.cancelPaidText' : 'orders.cancelPendingText') | t }}
+              </p>
+              <div class="flex flex-wrap gap-3">
+                <button type="button" class="btn-primary" (click)="cancel(order)" [disabled]="anyBusy()">
+                  {{ (isBusy(order, 'cancel') ? 'orders.cancelling' : 'orders.cancelConfirm') | t }}
+                </button>
+                <button type="button" class="btn-secondary" (click)="confirmCancelId.set(null)" [disabled]="anyBusy()">{{ 'orders.cancelBack' | t }}</button>
+              </div>
+            </div>
+          } @else if (order.actions.length > 0) {
+            <div class="flex flex-wrap gap-3">
+              @if (has(order, 'retry_payment') && msLeft(order)! > 0) {
+                <button type="button" class="btn-primary" (click)="retry(order)" [disabled]="anyBusy()">
+                  {{ (isBusy(order, 'retry') ? 'orders.retrying' : 'orders.retry') | t }}
+                </button>
+              }
+              @if (has(order, 'download_tickets')) {
+                <button type="button" class="btn-secondary" (click)="downloadPdf(order)" [disabled]="anyBusy()">
+                  {{ (isBusy(order, 'pdf') ? 'orders.downloading' : 'orders.downloadPdf') | t }}
+                </button>
+                <button type="button" class="btn-secondary" (click)="resend(order)" [disabled]="anyBusy()">
+                  {{ (isBusy(order, 'resend') ? 'orders.resending' : 'orders.resend') | t }}
+                </button>
+              }
+              @if (has(order, 'cancel')) {
+                <button type="button" class="btn-secondary text-red-300" (click)="confirmCancelId.set(order.id)" [disabled]="anyBusy()">
+                  {{ 'orders.cancel' | t }}
+                </button>
+              }
+            </div>
+          }
+        </article>
+      } @empty {
+        <div class="bg-[#121214] border border-zinc-800/60 rounded-2xl p-10 text-center">
+          <p class="text-neutral-300 mb-3">{{ 'orders.empty' | t }}</p>
+          <a routerLink="/movies" class="link">{{ 'orders.toRepertoire' | t }}</a>
+        </div>
+      }
+    }
+  </div>
+</section>

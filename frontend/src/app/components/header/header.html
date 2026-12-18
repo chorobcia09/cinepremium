@@ -1,12 +1,12 @@
 @if (!isLoginRoute()) {
   <header
-    class="sticky top-0 z-50 w-full px-4 sm:px-7 lg:px-30 py-3 bg-accent-foreground/98 backdrop-blur-4xl border-b border-white/10 flex items-center justify-between gap-3"
+    class="relative sm:sticky sm:top-0 z-50 w-full px-4 sm:px-7 lg:px-30 py-3 bg-accent-foreground/98 backdrop-blur-4xl border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
   >
     <a [routerLink]="logoLink()" class="text-xl sm:text-2xl text-primary font-extrabold cursor-pointer select-none">
       {{ 'app.name' | t }}
     </a>
 
-    <nav class="flex flex-wrap items-center justify-end gap-2 sm:gap-4" [attr.aria-label]="'nav.mainNav' | t">
+    <nav class="flex flex-wrap items-center sm:justify-end gap-2 sm:gap-4" [attr.aria-label]="'nav.mainNav' | t">
       @if (!authService.hasRole('admin', 'entry_staff')) {
         <a routerLink="/movies" routerLinkActive="text-red-500 bg-red-500/5 border-red-500/20" class="nav-link">
           {{ 'nav.repertoire' | t }}
@@ -27,6 +27,9 @@
           @default {
             <a routerLink="/my-tickets" routerLinkActive="text-red-500 bg-red-500/5 border-red-500/20" class="nav-link">
               {{ 'nav.myTickets' | t }}
+            </a>
+            <a routerLink="/orders" routerLinkActive="text-red-500 bg-red-500/5 border-red-500/20" class="nav-link">
+              {{ 'nav.myOrders' | t }}
             </a>
             <a routerLink="/account" routerLinkActive="text-red-500 bg-red-500/5 border-red-500/20" class="nav-link">
               {{ 'nav.account' | t }}

@@ -30,14 +30,58 @@ export interface OrderAction {
   label: string;
 }
 
+export type OrderStatus =
+  | 'pending_payment'
+  | 'cancelled_before_payment'
+  | 'expired'
+  | 'paid'
+  | 'late_payment_refund'
+  | 'cancelled_refund_ordered'
+  | 'refund_completed'
+  | 'refund_failed'
+  | 'completed';
+
+export interface OrderSeat {
+  reservationId: number;
+  seatId: number;
+  rowLabel: string;
+  seatNumber: number;
+  zoneCode: ZoneCode;
+  zoneLabel: string;
+  unitPricePln: string;
+}
+
+export interface OrderScreening {
+  id: number;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+  statusLabel: string;
+  hall: { id: number; name: string } | null;
+  movie: { id: number; title: string; posterUrl: string | null; durationMin: number };
+}
+
+/** Zamówienie (docs/api/frontend-contract.md, „Zamówienie”). Czasy w UTC, kwoty jako napisy. */
 export interface Order {
   id: number;
   orderNumber: string;
+  status: OrderStatus | string;
+  statusLabel: string;
+  createdAt: string;
+  expiresAt: string;
+  paymentDeadline: string;
+  amountPln: string;
+  screening?: OrderScreening;
+  seats?: OrderSeat[];
+  refundStatus: 'ordered' | 'completed' | 'failed' | null;
+  refundStatusLabel: string | null;
+  actions: OrderAction[];
+}
+
+export interface OrderCancellation {
+  orderNumber: string;
   status: string;
   statusLabel: string;
-  amountPln: string;
-  paymentDeadline: string;
-  actions: OrderAction[];
 }
 
 export interface OrderPlacement {
@@ -59,6 +103,18 @@ export class BookingService {
   /** POST /orders: 201, 404, 409 (miejsca zajęte), 422, 500. Kwotę liczy serwer. */
   async createOrder(screeningId: number, seatIds: number[]): Promise<OrderPlacement> {
     const res = await firstValueFrom(this.http.post<{ data: OrderPlacement }>(`${API_URL}/orders`, { screeningId, seatIds }));
+    return res.data;
+  }
+
+  /** GET /orders: własne zamówienia, od najnowszych (FR-RES-12). */
+  async listOrders(): Promise<Order[]> {
+    const res = await firstValueFrom(this.http.get<{ data: Order[] }>(`${API_URL}/orders`));
+    return res.data;
+  }
+
+  /** POST /orders/{id}/cancel: 409, gdy anulowanie jest już niedozwolone (FR-RES-13). */
+  async cancelOrder(id: number): Promise<OrderCancellation> {
+    const res = await firstValueFrom(this.http.post<{ data: OrderCancellation }>(`${API_URL}/orders/${id}/cancel`, {}));
     return res.data;
   }
 
