@@ -27,7 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up', // NFR-NIE-09
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: env('TRUSTED_PROXIES') ? array_map('trim', explode(',', env('TRUSTED_PROXIES'))) : null); // za load balancerem TLS
+        // Za load balancerem TLS (Render): '*' i '**' muszą trafić do Laravela jako napis, lista adresów jako tablica.
+        $proxies = trim((string) env('TRUSTED_PROXIES'));
+        $middleware->trustProxies(at: in_array($proxies, ['*', '**'], true) ? $proxies : ($proxies !== '' ? array_map('trim', explode(',', $proxies)) : null));
         // NFR-BEZ-08: w grupach (nie globalnie), żeby TrustProxies zdążył ustawić schemat z X-Forwarded-Proto; /up zostaje bez przekierowania
         $middleware->api(prepend: [SecureTransport::class]);
         $middleware->web(prepend: [SecureTransport::class]);
