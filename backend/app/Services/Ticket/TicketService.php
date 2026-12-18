@@ -18,6 +18,8 @@ use App\Models\Ticket;
 use App\Models\TicketDelivery;
 use App\Models\User;
 use App\Support\CinemaClock;
+use App\Support\PosterImage;
+use App\Support\QrImage;
 use App\Support\TicketCodes;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -238,12 +240,18 @@ class TicketService
         $timezone = CinemaClock::timezone();
         $screening = $order->screening;
 
+        // obrazy tylko dla sterownika z pełnym układem (QR jako SVG, plakat pobrany raz na zamówienie)
+        $withImages = config('services.pdf.driver') === 'dompdf';
+        $poster = $withImages ? PosterImage::dataUri($screening->movie->poster_url) : null;
+
         $tickets = $order->reservations
             ->filter(fn (Reservation $r) => $r->ticket !== null)
             ->sortBy(fn (Reservation $r) => [$r->seat->grid_row, $r->seat->grid_column])
             ->map(fn (Reservation $r) => [
                 'ticketCode' => $r->ticket->ticket_code,
                 'qrContent' => TicketCodes::qrContent($r->ticket->ticket_code),
+                'qrImage' => $withImages ? QrImage::svgDataUri(TicketCodes::qrContent($r->ticket->ticket_code)) : null,
+                'posterImage' => $poster,
                 'isActive' => $r->ticket->status === TicketStatus::Active,
                 'statusLabel' => $r->ticket->status->label(),
                 'movieTitle' => $screening->movie->title,

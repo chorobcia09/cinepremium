@@ -196,3 +196,15 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 **Niezmierzone (wymagają środowiska, nie kodu):** wydajność NFR-WYD-01/02/07/09 i obciążenie NFR-SKA-03, pokrycie testami NFR-UTR-03 (brak pcov/xdebug), CI blokujące merge NFR-UTR-04, kopie zapasowe i alerty 5xx NFR-NIE-06/09, SPF/DKIM/DMARC. Prawdziwe sterowniki P24, poczty, PDF z kodem QR ≥ 35 mm i modelu AI są nadal fake.
 
 **Weryfikacja:** 337 testów, 2289 asercji (nowe: anonimizacja po 5 latach z przypadkami granicznymi i idempotencją, ograniczenie zgody RODO w bazie, HSTS i HTTPS).
+
+## Prawdziwy generator PDF (18.12.2026)
+**Zrobione:** sterownik `dompdf` (`App\Integrations\Dompdf\DompdfRenderer`) za interfejsem `PdfRenderer`, wybierany `PDF_DRIVER=dompdf`. Szablony `pdf/tickets` i `pdf/personal-data` mają pełny układ (czcionka DejaVu Sans z polskimi znakami). Bilet zawiera kod QR, plakat (jeśli się pobierze), dane seansu, miejsce, strefę i kod do wpisania ręcznie. Bilet nieaktywny ma czerwony pasek „BILET NIEWAŻNY”.
+
+**Decyzje:**
+- **Kod QR jako SVG** (`endroid/qr-code`, `SvgWriter`): wektorowy, ostry w druku, nie wymaga GD. Bok **38 mm** (wymóg dokumentacji: ≥ 35 mm, stała `QrImage::QR_SIZE_MM`). Treść: `CPTK1.<ticket_code>`, taka sama jak w `qrContent` w API. Sprawdzone: render strony do obrazu i odczyt kodu detektorem QR (OpenCV) zwraca dokładnie tę treść; zmierzony bok 38,0 mm.
+- **Plakat** pobiera `PosterImage` z limitem 4 s i 2 MB, tylko PNG/JPEG i tylko gdy jest rozszerzenie GD. Brak plakatu nie blokuje biletu. Dompdf ma wyłączone zasoby zdalne i PHP w szablonach (bezpieczeństwo), obrazy idą jako data URI.
+- Pamięć podręczna czcionek i pliki tymczasowe dompdf są w `storage/app/dompdf` (w kontenerze `vendor` jest tylko do odczytu).
+- Sterownik `fake` zostaje (testy, szybkie środowiska); szablony działają z obydwoma.
+- Dockerfile ma teraz rozszerzenie `gd`; na Render ustawione `PDF_DRIVER=dompdf` w `render.yaml`.
+
+**Nie sprawdzone:** budowanie obrazu Dockera z `gd` (brak Dockera lokalnie), pobieranie plakatów na Render (lokalny PHP nie ma GD; plakaty w danych testowych to SVG z placehold.co, więc i tak byłyby pominięte), wygląd maila z załącznikiem.

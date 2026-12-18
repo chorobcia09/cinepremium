@@ -54,7 +54,7 @@ return [
         'allowed_ips' => array_filter(explode(',', (string) env('P24_ALLOWED_IPS', ''))),
     ],
 
-    // Generator PDF (bilety, eksport danych RODO): widok Blade → PDF.
+    // Generator PDF (bilety, eksport danych RODO): widok Blade → PDF. Sterowniki: fake (sam tekst), dompdf (pełny układ z QR).
     'pdf' => [
         'driver' => env('PDF_DRIVER', 'fake'),
     ],

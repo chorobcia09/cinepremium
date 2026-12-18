@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\LlmClient;
 use App\Contracts\PaymentGateway;
 use App\Contracts\PdfRenderer;
+use App\Integrations\Dompdf\DompdfRenderer;
 use App\Integrations\Fake\FakeLlmClient;
 use App\Integrations\Fake\FakePdfRenderer;
 use App\Integrations\Fake\FakePrzelewy24Gateway;
@@ -45,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         });
         $this->app->singleton(PdfRenderer::class, fn () => match (config('services.pdf.driver')) {
             'fake' => new FakePdfRenderer,
+            'dompdf' => new DompdfRenderer,
             default => throw new InvalidArgumentException('Nieobsługiwany sterownik PDF: '.config('services.pdf.driver')),
         });
     }
