@@ -302,8 +302,38 @@ Zasady dla UI:
 #### Lokalnie bez prawdziwego modelu
 Sterownik `fake` (`LLM_DRIVER=fake`) odpowiada regułami: rozpoznaje gatunki, towarzystwo (np. „z dziećmi”, „randka”) i porę dnia, a rekomenduje wyłącznie seanse z repertuaru. `LLM_FAKE_DELAY_MS=40` (domyślnie w `.env.example`) opóźnia fragmenty, żeby było widać strumieniowanie.
 
-### Analityka – Faza 8 🚧
-`POST /analytics/events`, `/admin/box-office-reports`, `GET /admin/kpi`
+### Analityka i KPI (proces 7.0) ✅
+
+**Anonimowy identyfikator sesji.** Front generuje losowy napis (16–128 znaków `A-Za-z0-9_-`, np. UUID bez myślników), trzyma go w `sessionStorage` i wysyła w nagłówku `X-Analytics-Session` w **każdym** żądaniu zakupowym (`POST /orders`, `POST /auth/register`) oraz przy zdarzeniu wizyty. Serwer nigdy go nie zapisuje: liczy `SHA-256(sól dzienna + identyfikator)`, a sól zmienia się o północy UTC. Brak nagłówka nie psuje zakupu, ale zdarzenie nie da się wtedy powiązać z wizytą (konwersja).
+
+`POST /analytics/events` (publiczny) → `204`
+```json
+{ "type": "visit", "durationSec": 42 }
+```
+- Front wysyła **tylko** `visit` (strona główna, F41). `durationSec` opcjonalny (0–86400). Brak nagłówka sesji albo inny `type` → 422.
+- Pozostałe zdarzenia zapisuje serwer: `registration`, `purchase_start`, `paid` (z czasem zakupu od startu w tej samej sesji), `ai_open`, `ai_click`. Front **nie** wysyła ich osobno, żeby nie dublować.
+
+`GET /admin/box-office-reports?from=&to=` → lista (najnowsze pierwsze, najwyżej 366)
+`GET /admin/box-office-reports/{date}` → `data` albo 404 „Raport kasowy nie został znaleziony.”
+`PUT /admin/box-office-reports/{date}` (`date` = `YYYY-MM-DD`) → `201` przy utworzeniu, `200` przy poprawie (jeden raport na datę; autor pierwszego zapisu zostaje)
+```json
+{ "ticketCount": 120, "revenuePln": "3600.50" }
+→ { "data": { "date": "2027-03-09", "ticketCount": 120, "revenuePln": "3600.50", "enteredById": 1 } }
+```
+Wartości ujemne → 422.
+
+`GET /admin/kpi?from=2027-03-01&to=2027-03-10` (daty włącznie, dni kina Europe/Warsaw; domyślnie ostatnie 30 dni, najwyżej 366) → 5 wskaźników
+```json
+{ "data": {
+  "period": { "from": "2027-03-01", "to": "2027-03-10" },
+  "onlineShare":            { "value": 0.25, "noData": false, "display": null, "details": { "onlineTickets": 3, "boxOfficeTickets": 9, "reportDays": 1 } },
+  "conversion":             { "value": 0.75, "noData": false, "display": null, "details": { "paidSessions": 3, "visitSessions": 4 } },
+  "averagePurchaseTimeSec": { "value": 150.0, "noData": false, "display": null },
+  "averageTicketPricePln":  { "value": "25.00", "noData": false, "display": null, "details": { "onlineTickets": 5 } },
+  "advisorEffectiveness":   { "value": 0.25, "noData": false, "display": null, "details": { "clicks": 1, "opens": 4 } }
+} }
+```
+Udziały i konwersja to ułamki 0–1 (UI pokazuje %). Gdy mianownik wynosi 0: `value: null`, `noData: true`, `display: "brak danych"`. Udział online liczy tylko dni z raportem kasowym.
 
 ## Zmiany łamiące względem obecnego frontendu
 | Obecnie (frontend) | Nowy kontrakt | Powód |

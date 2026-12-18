@@ -147,3 +147,16 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 **Błąd znaleziony testami (faza 6) i naprawiony:** przy równoległym zapisie kolidujących seansów jednej sali PostgreSQL potrafił wykryć zakleszczenie przy sprawdzaniu ograniczenia `EXCLUDE` (SQLSTATE 40P01), a admin dostawał 500 zamiast 422. Zapisy seansów jednej sali są teraz szeregowane blokadą wiersza sali (w stałej kolejności), a transakcja ponawia się przy zakleszczeniu. Test powtórzony 50 razy (do 16 procesów), bez porażek.
 
 **Weryfikacja:** 318 testów w obu kolejnościach (m.in. format SSE, repertuar z wszystkimi wykluczeniami, walidacja rekomendacji, awarie przed i w trakcie strumienia, blokada, limity, 24 h, maskowanie danych, brak danych konta w zapytaniu, pytania pomocnicze i odmowy), oraz przebieg na żywo przez prawdziwy serwer HTTP (fragmenty co ok. 60 ms, rekomendacje, 429 przy 21. wiadomości).
+
+## Faza 8 – analityka i KPI (proces 7.0)
+**Zrobione:** `AnalyticsService`, `BoxOfficeReportService`, listener `RecordAnalyticsEvents` (rejestracja F40, start zakupu F22, opłacenie F42, otwarcie i kliknięcie AI F17), `POST /analytics/events` (wizyta F41), `GET|PUT /admin/box-office-reports`, `GET /admin/kpi`.
+
+**Decyzje i odstępstwa:**
+- **session_hash:** `SHA-256(HMAC(APP_KEY, data UTC) + '|' + identyfikator sesji)`. Identyfikator to losowy napis z nagłówka `X-Analytics-Session` (generuje front), serwer go nie zapisuje. Zdarzenia z doradcy używają identyfikatora rozmowy, a zdarzenia bez nagłówka dostają losowy hash (brak powiązania, ale zakup nie jest blokowany).
+- **Opłacenie (F42):** PSPEC mówi o zdarzeniu przy powrocie klienta z czasem od startu zakupu. Webhook P24 nie zna sesji przeglądarki, więc przy starcie zakupu zapisujemy w pamięci podręcznej (3 h, bez PII) parę {hash sesji, czas startu} pod numerem zamówienia, a zdarzenie `paid` powstaje przy sygnale opłacenia z tym samym hashem i czasem zakupu. Bez wpisu w pamięci zdarzenie nie ma czasu i nie wchodzi do średniej. Konsekwencja soli dziennej: zakup dokończony po północy UTC nadal ma hash z dnia startu, ale wizyta z następnego dnia będzie innym hashem.
+- **Front wysyła tylko `visit`**, pozostałe zdarzenia zapisuje serwer (inaczej AI i zakupy liczyłyby się podwójnie). Plan wspominał o `ai_open/ai_click` z frontu, to zmiana względem planu, zgodna z F17 (zdarzenia z procesu 3.0).
+- **Błąd analityki nie przerywa procesu** (zapis w try/catch, ostrzeżenie w logu bez PII).
+- **KPI wg PSPEC 7.0:** okres w dniach kina; bilety online = rezerwacje zamówień Opłacone/Zrealizowane utworzonych w okresie; udział online tylko z dni z raportem kasowym; konwersja = distinct sesje `paid` / distinct sesje `visit`; czas zakupu tylko ze zdarzeń z `duration_sec`; mianownik 0 → `brak danych`. Zwrócone ułamki 0–1.
+- Raport kasowy: poprawa nie zmienia `entered_by_id`; wyścig dwóch pierwszych zapisów kończy się UNIQUE i jest ponawiany jako poprawka.
+
+**Weryfikacja:** 330 testów, 2254 asercje (12 nowych: zdarzenia i hash z solą, walidacja, rejestracja→start→opłacenie z czasem 95 s, doradca, role, upsert, wartości ujemne, KPI z danymi liczonymi ręcznie i bez danych).

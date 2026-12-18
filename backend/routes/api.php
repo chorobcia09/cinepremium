@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\AdminAnalyticsController;
 use App\Http\Controllers\Api\Admin\AdminHallController;
 use App\Http\Controllers\Api\Admin\AdminMovieController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Api\Admin\AdminScreeningController;
 use App\Http\Controllers\Api\Admin\AdminStaffController;
 use App\Http\Controllers\Api\Admin\AdminTicketDeliveryController;
 use App\Http\Controllers\Api\AdvisorController;
+use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\EntryController;
@@ -62,6 +64,9 @@ Route::prefix('advisor/sessions')->group(function () {
     Route::post('/{sessionId}/clicks', [AdvisorController::class, 'click'])->where('sessionId', $id);
 });
 
+// 7.0 Analityka – zdarzenie wizyty z frontu (F41), anonimowe
+Route::post('/analytics/events', [AnalyticsController::class, 'store']);
+
 // 4.0 Rezerwacja i zamówienia – tylko Klient (5.3)
 Route::middleware(['auth:sanctum', 'role:client'])->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
@@ -114,6 +119,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::get('/staff', [AdminStaffController::class, 'index']);
     Route::post('/staff', [AdminStaffController::class, 'store']);
     Route::post('/staff/{user}/deactivate', [AdminStaffController::class, 'deactivate'])->whereNumber('user');
+    // 7.0 Raport kasowy (FR-ADM-08) i pulpit KPI (FR-ADM-07)
+    Route::get('/box-office-reports', [AdminAnalyticsController::class, 'index']);
+    Route::get('/box-office-reports/{date}', [AdminAnalyticsController::class, 'show']);
+    Route::put('/box-office-reports/{date}', [AdminAnalyticsController::class, 'upsert']);
+    Route::get('/kpi', [AdminAnalyticsController::class, 'kpi']);
     Route::get('/ticket-deliveries', [AdminTicketDeliveryController::class, 'index']);   // 6.0 STATUS WYSYŁEK (FR-ADM-05)
     Route::get('/orders', [AdminOrderController::class, 'index']);
     Route::post('/orders/{order}/refund', [AdminOrderController::class, 'refund'])->whereNumber('order');
