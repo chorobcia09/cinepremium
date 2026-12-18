@@ -10,6 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libzi
     && a2enmod rewrite headers remoteip \
     && rm -rf /var/lib/apt/lists/*
 
+# PHP: domyślne 128 MB i 30 s nie wystarczają do wygenerowania dokumentacji OpenAPI na wolnej instancji
+RUN printf 'memory_limit=256M\nmax_execution_time=120\nexpose_php=0\n' > /usr/local/etc/php/conf.d/cinepremium.ini
+
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
     && sed -ri 's!^(\s*CustomLog)\s+\S+!\1 /proc/self/fd/1!; s!^(\s*ErrorLog)\s+\S+!\1 /proc/self/fd/2!' /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf \

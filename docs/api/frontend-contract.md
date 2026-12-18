@@ -2,6 +2,14 @@
 
 Bazowy URL: `http://localhost:8000/api` (konfigurowalny). Ten plik jest aktualizowany po każdej fazie backendu. Status endpointu: ✅ gotowy · 🚧 planowany.
 
+## Szybki start dla programisty frontendu
+- **Środowisko testowe (Render):** `https://cinepremium-api.onrender.com/api`. Darmowa instancja usypia po ok. 15 min bez ruchu, więc pierwsze żądanie po przerwie trwa do ok. minuty. Dokumentacja interaktywna: `https://cinepremium-api.onrender.com/docs/api` (pierwsze otwarcie po starcie usługi może potrwać, bo dokument jest buforowany w tle).
+- **Lokalnie:** `cd backend`, `php artisan serve` (patrz `backend/README.md`), API pod `http://localhost:8000/api`. Konta testowe tworzy seeder (`admin@`, `bileter@`, `klient@`, `anna.nowak@cinepremium.test`).
+- **CORS:** API przyjmuje żądania tylko z adresów z `CORS_ALLOWED_ORIGINS` (na Render: front na Vercel). Żeby pracować z `ng serve` (`http://localhost:4200`) na środowisku Render, dopisz ten adres w tej zmiennej albo uruchom backend lokalnie.
+- **Nagłówki:** `Authorization: Bearer <token>` dla zasobów prywatnych oraz `X-Analytics-Session` (losowy identyfikator sesji, patrz „Analityka”). Gotowa realizacja jest w `frontend/src/app/core/api.interceptor.ts`.
+- **Płatności** działają na symulatorze (sterownik `fake`): `paymentUrl` z `POST /orders` otwiera stronę z przyciskiem „Zapłać”, która odsyła na `{FRONTEND_URL}/orders/{id}/payment-result`.
+- **Czego jeszcze brakuje we froncie** (backend jest gotowy): rejestracja, reset hasła i potwierdzenie e-mail (`/verify-email`, `/reset-password`), historia biletów (`scope=history`), lista zamówień z anulowaniem, doradca AI (SSE), panel administratora i skaner obsługi wejścia.
+
 ## Dokumentacja OpenAPI
 Interaktywna dokumentacja generowana z kodu: `http://localhost:8000/docs/api` (UI z możliwością wypróbowania), surowy dokument: `http://localhost:8000/docs/api.json` (do generatora klienta TypeScript). Obejmuje wszystkie endpointy `/api` (test `ApiDocumentationTest` pilnuje pokrycia). Poza środowiskiem produkcyjnym jest otwarta, na produkcji zamknięta (gate `viewApiDocs`). Przy rozbieżności obowiązuje ten plik, bo zawiera reguły biznesowe i przykłady, a OpenAPI opisuje strukturę.
 
