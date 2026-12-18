@@ -1,0 +1,56 @@
+# Render Blueprint – backend CinePremium (Docker). Sekrety (sync: false) wpisujesz w panelu Render, nie w repozytorium.
+services:
+  - type: web
+    name: cinepremium-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: CinePremium
+      - key: APP_ENV
+        value: staging          # nie "production": wtedy działa symulator płatności P24 (sterownik fake) i /docs/api
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false              # np. https://cinepremium-api.onrender.com
+      - key: FRONTEND_URL
+        sync: false              # adres frontu (CORS, adres powrotu z płatności)
+      - key: FORCE_HTTPS
+        value: "true"
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+      - key: SESSION_DRIVER
+        value: array
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: MAIL_MAILER
+        value: log
+      - key: PAYMENT_DRIVER
+        value: fake
+      - key: PDF_DRIVER
+        value: fake
+      - key: LLM_DRIVER
+        value: fake
