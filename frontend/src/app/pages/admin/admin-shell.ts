@@ -19,7 +19,7 @@ export const ADMIN_SECTIONS = [
   selector: 'app-admin-shell',
   imports: [RouterLink, RouterLinkActive, RouterOutlet, TPipe],
   template: `
-    <div class="min-h-[80vh] bg-[#09090b] text-white px-4 sm:px-7 lg:px-12 py-6 flex flex-col gap-6">
+    <div class="min-h-[80vh] bg-accent-foreground text-white px-4 sm:px-7 lg:px-12 py-6 flex flex-col gap-6">
       <nav [attr.aria-label]="'admin.nav.label' | t" class="flex flex-wrap gap-2 border-b border-zinc-800 pb-3">
         @for (s of sections; track s.path) {
           <a [routerLink]="s.path" routerLinkActive="!border-red-500/60 !text-white bg-red-500/10" ariaCurrentWhenActive="page" class="nav-link">

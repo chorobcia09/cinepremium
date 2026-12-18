@@ -8,6 +8,7 @@ import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { apiErrorMessage } from '../../core/api-error';
+import { formatRating } from '../../core/rating';
 
 /** Karta filmu (FR-MOV-04, 05) z listą nadchodzących seansów (FR-SHW-02…04). Dostępna bez logowania. */
 @Component({
@@ -17,6 +18,7 @@ import { apiErrorMessage } from '../../core/api-error';
   styleUrl: './movie-details.css',
 })
 export class MovieDetails {
+  readonly rating = formatRating;
   private movieService = inject(MovieService);
   private i18n = inject(I18nService);
 

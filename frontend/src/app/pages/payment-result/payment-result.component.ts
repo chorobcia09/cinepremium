@@ -16,8 +16,8 @@ import { CINEMA_TIMEZONE } from '../../core/api.config';
   selector: 'app-payment-result',
   imports: [DecimalPipe, RouterLink, TPipe],
   template: `
-    <div class="min-h-screen bg-[#09090b] text-white px-4 py-16 flex flex-col items-center">
-      <div class="w-full max-w-lg bg-[#121214] border border-zinc-800/60 rounded-2xl p-8 shadow-2xl text-center flex flex-col gap-5" aria-live="polite">
+    <div class="min-h-screen bg-accent-foreground text-white px-4 py-16 flex flex-col items-center">
+      <div class="w-full max-w-lg bg-[#161010] border border-zinc-800/60 rounded-2xl p-8 shadow-2xl text-center flex flex-col gap-5" aria-live="polite">
         @if (error()) {
           <p class="text-red-300 text-sm" role="alert">{{ error() }}</p>
           <a routerLink="/orders" class="link text-sm">{{ 'nav.myOrders' | t }}</a>

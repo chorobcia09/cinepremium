@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-[#09090b] text-white px-4 md:px-12 lg:px-30 py-8 flex flex-col items-center">
+<div class="min-h-screen bg-accent-foreground text-white px-4 md:px-12 lg:px-30 py-8 flex flex-col items-center">
   <nav [attr.aria-label]="'checkout.steps' | t" class="mb-4">
     <ol class="text-[11px] uppercase tracking-[0.2em] text-neutral-400 flex items-center gap-2">
       <li>{{ 'checkout.stepSeats' | t }}</li>
@@ -17,7 +17,7 @@
   } @else {
     <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <div class="lg:col-span-7 flex flex-col gap-6 w-full">
-        <section class="bg-[#121214] border border-zinc-800/60 rounded-xl p-6 flex flex-col sm:flex-row gap-6 items-center sm:items-start">
+        <section class="bg-[#161010] border border-zinc-800/60 rounded-xl p-6 flex flex-col sm:flex-row gap-6 items-center sm:items-start">
           @if (posterUrl(); as poster) {
             <img [src]="poster" alt="" class="w-24 h-36 object-cover rounded-lg border border-zinc-800 shrink-0" />
           }
@@ -32,7 +32,7 @@
           </div>
         </section>
 
-        <section class="bg-[#121214] border border-zinc-800/60 rounded-xl p-6" aria-labelledby="co-seats">
+        <section class="bg-[#161010] border border-zinc-800/60 rounded-xl p-6" aria-labelledby="co-seats">
           <h2 id="co-seats" class="text-base font-bold mb-4">{{ 'checkout.yourSeats' | t }}</h2>
           <ul class="flex flex-col divide-y divide-zinc-800/50">
             @for (ticket of tickets(); track ticket.seatId; let i = $index) {
@@ -66,7 +66,7 @@
         </div>
       </div>
 
-      <section class="lg:col-span-5 w-full bg-[#121214] border border-zinc-800/60 rounded-xl p-6 flex flex-col gap-5" aria-labelledby="co-pay">
+      <section class="lg:col-span-5 w-full bg-[#161010] border border-zinc-800/60 rounded-xl p-6 flex flex-col gap-5" aria-labelledby="co-pay">
         <h2 id="co-pay" class="text-base font-bold">{{ 'checkout.paymentTitle' | t }}</h2>
         <p class="text-sm text-neutral-300">{{ 'checkout.paymentInfo' | t }}</p>
         <p class="text-sm text-neutral-300">{{ 'checkout.timeInfo' | t }}</p>

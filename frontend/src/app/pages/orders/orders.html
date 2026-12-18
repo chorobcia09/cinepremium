@@ -1,4 +1,4 @@
-<section class="min-h-screen bg-[#09090b] text-white px-4 md:px-12 lg:px-30 py-10 flex flex-col items-center" aria-labelledby="orders-title">
+<section class="min-h-screen bg-accent-foreground text-white px-4 md:px-12 lg:px-30 py-10 flex flex-col items-center" aria-labelledby="orders-title">
   <div class="w-full max-w-4xl mb-8">
     <h1 id="orders-title" class="text-3xl md:text-4xl font-black tracking-tight">{{ 'orders.title' | t }}</h1>
     <p class="text-sm text-neutral-300 mt-2">{{ 'orders.subtitle' | t }}</p>
@@ -11,7 +11,7 @@
       <p class="text-sm text-neutral-300" role="status">{{ 'orders.loading' | t }}</p>
     } @else {
       @for (order of orders(); track order.id) {
-        <article class="bg-[#121214] border border-zinc-800/60 rounded-2xl p-5 md:p-6 flex flex-col gap-4" [attr.aria-labelledby]="'order-' + order.id">
+        <article class="bg-[#161010] border border-zinc-800/60 rounded-2xl p-5 md:p-6 flex flex-col gap-4" [attr.aria-labelledby]="'order-' + order.id">
           <header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div class="flex gap-4">
               @if (order.screening?.movie?.posterUrl; as poster) {
@@ -32,7 +32,7 @@
             </div>
             <div class="flex flex-col items-start sm:items-end gap-1">
               <span class="status-badge" [attr.data-status]="order.status">{{ order.statusLabel }}</span>
-              @if (order.refundStatusLabel) {
+              @if (order.refundStatusLabel && !['refund_completed', 'refund_failed', 'cancelled_refund_ordered'].includes(order.status)) {
                 <span class="text-xs text-neutral-300">{{ 'orders.refund' | t: { label: order.refundStatusLabel } }}</span>
               }
             </div>
@@ -100,7 +100,7 @@
           }
         </article>
       } @empty {
-        <div class="bg-[#121214] border border-zinc-800/60 rounded-2xl p-10 text-center">
+        <div class="bg-[#161010] border border-zinc-800/60 rounded-2xl p-10 text-center">
           <p class="text-neutral-300 mb-3">{{ 'orders.empty' | t }}</p>
           <a routerLink="/movies" class="link">{{ 'orders.toRepertoire' | t }}</a>
         </div>

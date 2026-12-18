@@ -8,12 +8,14 @@
         <div class="flex flex-col gap-4 items-center md:items-start md:flex-1">
           <h1 class="font-bold text-white text-3xl sm:text-4xl text-center md:text-start">{{ movie.title }}</h1>
           <dl class="flex flex-row flex-wrap gap-x-5 gap-y-2 items-center justify-center md:justify-start text-white/80">
-            <div class="flex flex-row gap-1 items-center">
-              <dt class="sr-only">{{ 'movie.rating' | t }}</dt>
-              <svg class="w-4 h-4 text-yellow-400 fill-yellow-400" lucideStar aria-hidden="true"></svg>
-              <dd class="font-bold text-yellow-400 text-lg leading-none">{{ movie.rate }}<span class="text-white/60 text-sm">{{ 'movie.ratingOf' | t }}</span></dd>
-            </div>
-            <span class="h-4 w-px bg-white/40" aria-hidden="true"></span>
+            @if (rating(movie.rate); as r) {
+              <div class="flex flex-row gap-1 items-center">
+                <dt class="sr-only">{{ 'movie.rating' | t }}</dt>
+                <svg class="w-4 h-4 text-yellow-400 fill-yellow-400" lucideStar aria-hidden="true"></svg>
+                <dd class="font-bold text-yellow-400 text-lg leading-none">{{ r }}<span class="text-white/60 text-sm">{{ 'movie.ratingOf' | t }}</span></dd>
+              </div>
+              <span class="h-4 w-px bg-white/40" aria-hidden="true"></span>
+            }
             <div><dt class="sr-only">{{ 'repertoire.genreLabel' | t }}</dt><dd>{{ movie.genre }}</dd></div>
             <span class="h-4 w-px bg-white/40" aria-hidden="true"></span>
             <div class="flex flex-row gap-1 items-center">

@@ -50,12 +50,7 @@
         </p>
       }
 
-      <button
-        hlmBtn
-        type="submit"
-        [disabled]="submitting()"
-        class="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl mt-2 border-transparent"
-      >
+      <button type="submit" [disabled]="submitting()" class="btn-primary w-full mt-2">
         {{ (submitting() ? 'auth.submitting' : 'auth.submit') | t }}
       </button>
 

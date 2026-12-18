@@ -98,8 +98,13 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* całe UI jest ciemne: tło strony jak nagłówek, żeby pod krótkimi stronami nie było jasnego pasa */
+  html {
+    color-scheme: dark;
+    @apply bg-accent-foreground;
+  }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply min-h-screen bg-accent-foreground text-foreground antialiased;
   }
 }
 

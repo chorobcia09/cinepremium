@@ -53,7 +53,8 @@ describe('Orders', () => {
     });
     await tick();
     fixture.detectChanges();
-    expect(el.textContent).toContain('Zwrot: Zlecony');
+    expect(el.textContent).toContain('Anulowane (Zwrot zlecony)');
+    expect(el.textContent).not.toContain('Zwrot: Zlecony'); // status już mówi o zwrocie, bez dubla
     expect(el.querySelectorAll('button').length).toBe(0);
   });
 

@@ -12,7 +12,7 @@ import { toCinemaLocal } from '../../core/api.config';
   selector: 'app-entry-home',
   imports: [DatePipe, RouterLink, TPipe],
   template: `
-    <section class="min-h-[70vh] bg-[#09090b] text-white px-4 py-8 flex flex-col items-center" aria-labelledby="entry-title">
+    <section class="min-h-[70vh] bg-accent-foreground text-white px-4 py-8 flex flex-col items-center" aria-labelledby="entry-title">
       <div class="w-full max-w-xl flex flex-col gap-6">
         <div class="flex items-end justify-between gap-3">
           <div>
@@ -31,7 +31,7 @@ import { toCinemaLocal } from '../../core/api.config';
             @for (s of screenings(); track s.id) {
               <li>
                 <a [routerLink]="['/entry', s.id]"
-                   class="flex items-center gap-4 rounded-2xl border border-zinc-800 bg-[#121214] p-4 min-h-16 hover:border-red-500/60 focus-visible:border-red-500"
+                   class="flex items-center gap-4 rounded-2xl border border-zinc-800 bg-[#161010] p-4 min-h-16 hover:border-red-500/60 focus-visible:border-red-500"
                    [class.opacity-60]="isEnded(s)">
                   <span class="text-2xl font-black tabular-nums w-20 shrink-0">{{ local(s.startsAt) | date: 'HH:mm' }}</span>
                   <span class="flex flex-col">
