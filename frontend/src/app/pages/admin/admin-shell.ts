@@ -8,6 +8,9 @@ export const ADMIN_SECTIONS = [
   { path: 'pricing', key: 'admin.nav.pricing' },
   { path: 'movies', key: 'admin.nav.movies' },
   { path: 'screenings', key: 'admin.nav.screenings' },
+  { path: 'orders', key: 'admin.nav.orders' },
+  { path: 'deliveries', key: 'admin.nav.deliveries' },
+  { path: 'staff', key: 'admin.nav.staff' },
 ];
 
 @Component({

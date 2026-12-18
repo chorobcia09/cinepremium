@@ -92,7 +92,10 @@
       "halls": "Sale",
       "pricing": "Cennik",
       "movies": "Filmy",
-      "screenings": "Seanse"
+      "screenings": "Seanse",
+      "orders": "Zamówienia",
+      "deliveries": "Wysyłki biletów",
+      "staff": "Personel"
     },
     "pricing": {
       "title": "Cennik",
@@ -230,6 +233,80 @@
       "cancelling": "Odwoływanie…",
       "cancelledMsg": "Seans został odwołany.",
       "cancelSummary": "Odwołano seans. Anulowane zamówienia: {orders}, zlecone zwroty: {refunds}."
+    },
+    "staff": {
+      "title": "Personel",
+      "new": "Dodaj konto",
+      "newTitle": "Nowe konto personelu",
+      "create": "Utwórz konto",
+      "passwordHint": "Konto działa od razu. Przekaż hasło pracownikowi bezpiecznie, a zmienić je może przez „Nie pamiętam hasła”.",
+      "f": {
+        "firstName": "Imię",
+        "lastName": "Nazwisko",
+        "email": "E-mail",
+        "password": "Hasło startowe",
+        "role": "Rola"
+      },
+      "role": {
+        "entry_staff": "Obsługa wejścia",
+        "admin": "Administrator"
+      },
+      "name": "Imię i nazwisko",
+      "you": "to Ty",
+      "active": "Aktywne",
+      "inactive": "Dezaktywowane",
+      "activeOne": "Aktywne",
+      "inactiveOne": "Dezaktywowane",
+      "deactivate": "Dezaktywuj",
+      "deactivateQ": "Dezaktywować konto {name}? Pracownik zostanie wylogowany i nie zaloguje się ponownie.",
+      "deactivated": "Dezaktywowano konto {email}.",
+      "created": "Utworzono konto {email}.",
+      "none": "Brak kont dla wybranych filtrów."
+    },
+    "orders": {
+      "title": "Zamówienia",
+      "intro": "Rejestr wszystkich zamówień od najnowszych, z płatnościami i zwrotami. Dane klienta są ukryte, widać tylko jego numer.",
+      "alertsTitle": "Nieudane zwroty: {n}",
+      "alertsHint": "Bramka nie zwróciła tych pieniędzy. Zwróć je klientowi poza systemem (np. przelewem), a potem oznacz zwrot jako rozliczony.",
+      "reason": {
+        "client_cancellation": "anulowanie przez klienta",
+        "screening_cancelled": "odwołanie seansu",
+        "late_payment": "spóźniona wpłata",
+        "double_payment": "podwójna wpłata",
+        "admin_manual": "ręczny zwrot"
+      },
+      "attempts": "prób: {n}",
+      "settle": "Oznacz jako rozliczony",
+      "settleQ": "Na pewno pieniądze trafiły już do klienta?",
+      "settled": "Zwrot dla {number} oznaczony jako rozliczony.",
+      "number": "Numer",
+      "created": "Utworzone",
+      "ids": "Klient / seans",
+      "idsValue": "klient #{user}, seans #{screening}",
+      "amount": "Kwota",
+      "payments": "Płatności i zwroty",
+      "refund": "Zwrot",
+      "noPayments": "Brak płatności",
+      "doRefund": "Zwróć pieniądze",
+      "refundQ": "Zlecić zwrot {amount} zł? Bilety przestaną być ważne.",
+      "refunded": "Zamówienie {number}: {status}.",
+      "none": "Brak zamówień."
+    },
+    "deliveries": {
+      "title": "Wysyłki biletów",
+      "attempts": "Wysyłki e-maili",
+      "s": {
+        "pending": "Oczekujące",
+        "sent": "Wysłane",
+        "error": "Błędy"
+      },
+      "tries": "prób: {n}",
+      "sentAt": "wysłano",
+      "next": "kolejna próba",
+      "resend": "Wyślij ponownie",
+      "sending": "Zlecanie…",
+      "queued": "Zlecono ponowną wysyłkę biletów {number}.",
+      "none": "Brak wysyłek dla wybranego filtru."
     }
   },
   "form": {
