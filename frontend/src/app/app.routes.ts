@@ -52,6 +52,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/tickets/active-tickets.component').then((m) => m.ActiveTicketsComponent),
   },
   {
+    path: 'orders',
+    canActivate: [roleGuard('client')],
+    loadComponent: () => import('./pages/orders/orders').then((m) => m.Orders),
+  },
+  {
     // strona powrotu z bramki płatności (FR-PAY-07): {FRONTEND_URL}/orders/{id}/payment-result
     path: 'orders/:id/payment-result',
     canActivate: [authGuard],

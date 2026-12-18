@@ -151,6 +151,20 @@
   .btn-primary {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50;
   }
+  /* status zamówienia: kolor tylko wspiera tekst etykiety (WCAG 1.4.1) */
+  .status-badge {
+    @apply inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-neutral-100;
+  }
+  .status-badge[data-status='paid'],
+  .status-badge[data-status='completed'] {
+    @apply border-emerald-500/40 bg-emerald-500/10 text-emerald-200;
+  }
+  .status-badge[data-status='pending_payment'] {
+    @apply border-amber-500/40 bg-amber-500/10 text-amber-200;
+  }
+  .status-badge[data-status='refund_failed'] {
+    @apply border-red-500/50 bg-red-500/10 text-red-200;
+  }
   .btn-secondary {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50;
   }

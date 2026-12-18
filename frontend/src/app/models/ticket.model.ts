@@ -14,6 +14,4 @@ export interface ApiTicket {
   seat: { id: number; rowLabel: string; seatNumber: number; zoneCode: string; zoneLabel: string };
 }
 
-export interface TicketsResponse {
-  data: ApiTicket[];
-}
+export type TicketScope = 'active' | 'history';

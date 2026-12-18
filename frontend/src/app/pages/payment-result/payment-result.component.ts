@@ -20,6 +20,7 @@ import { CINEMA_TIMEZONE } from '../../core/api.config';
       <div class="w-full max-w-lg bg-[#121214] border border-zinc-800/60 rounded-2xl p-8 shadow-2xl text-center flex flex-col gap-5" aria-live="polite">
         @if (error()) {
           <p class="text-red-300 text-sm" role="alert">{{ error() }}</p>
+          <a routerLink="/orders" class="link text-sm">{{ 'nav.myOrders' | t }}</a>
           <a routerLink="/" class="link text-sm">{{ 'common.backHome' | t }}</a>
         } @else if (!order()) {
           <p class="text-neutral-300 text-sm">{{ 'payment.checking' | t }}</p>
@@ -56,6 +57,7 @@ import { CINEMA_TIMEZONE } from '../../core/api.config';
           @if (message()) {
             <p class="text-sm text-amber-300" role="alert">{{ message() }}</p>
           }
+          <a routerLink="/orders" class="link text-sm">{{ 'nav.myOrders' | t }}</a>
           <a routerLink="/" class="link text-sm">{{ 'common.backHome' | t }}</a>
         }
       </div>
