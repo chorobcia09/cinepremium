@@ -5,7 +5,9 @@ export const ADMIN_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./admin-shell').then((m) => m.AdminShell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'halls' },
+      { path: '', pathMatch: 'full', redirectTo: 'kpi' },
+      { path: 'kpi', loadComponent: () => import('./kpi/kpi-dashboard').then((m) => m.KpiDashboard) },
+      { path: 'reports', loadComponent: () => import('./reports/box-office').then((m) => m.BoxOffice) },
       { path: 'halls', loadComponent: () => import('./halls/hall-list').then((m) => m.HallList) },
       { path: 'halls/new', loadComponent: () => import('./halls/hall-editor').then((m) => m.HallEditor) },
       { path: 'halls/:id', loadComponent: () => import('./halls/hall-editor').then((m) => m.HallEditor) },

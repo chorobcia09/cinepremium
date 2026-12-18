@@ -89,6 +89,8 @@
     "actions": "Akcje",
     "nav": {
       "label": "Sekcje panelu",
+      "kpi": "Wskaźniki",
+      "reports": "Raporty kasowe",
       "halls": "Sale",
       "pricing": "Cennik",
       "movies": "Filmy",
@@ -307,6 +309,59 @@
       "sending": "Zlecanie…",
       "queued": "Zlecono ponowną wysyłkę biletów {number}.",
       "none": "Brak wysyłek dla wybranego filtru."
+    },
+    "kpi": {
+      "title": "Wskaźniki",
+      "period": "Okres",
+      "presets": "Szybki wybór okresu",
+      "lastDays": "Ostatnie {n} dni",
+      "from": "Od",
+      "to": "Do",
+      "show": "Pokaż",
+      "periodLabel": "Okres",
+      "noData": "brak danych",
+      "errDates": "Podaj obie daty.",
+      "errOrder": "Data „do” nie może być wcześniejsza niż „od”.",
+      "errLong": "Okres może mieć najwyżej 366 dni.",
+      "k": {
+        "onlineShare": "Udział sprzedaży online",
+        "conversion": "Konwersja",
+        "averagePurchaseTimeSec": "Średni czas zakupu",
+        "averageTicketPricePln": "Średnia cena biletu",
+        "advisorEffectiveness": "Skuteczność doradcy AI"
+      },
+      "d": {
+        "onlineShare": "online: {onlineTickets}, w kasie: {boxOfficeTickets}, dni z raportem: {reportDays}",
+        "conversion": "opłacone sesje: {paidSessions} z {visitSessions} wizyt",
+        "averageTicketPricePln": "biletów online: {onlineTickets}",
+        "advisorEffectiveness": "kliknięcia w polecenia: {clicks} z {opens} otwarć"
+      },
+      "h": {
+        "onlineShare": "Bilety online wobec wszystkich, liczone tylko w dniach z raportem kasowym.",
+        "conversion": "Odsetek wizyt na stronie głównej zakończonych opłaceniem zamówienia.",
+        "averagePurchaseTimeSec": "Od rozpoczęcia zakupu do opłacenia, w tej samej sesji.",
+        "averageTicketPricePln": "Średnia cena opłaconych biletów online.",
+        "advisorEffectiveness": "Odsetek otwarć doradcy zakończonych kliknięciem w polecany film."
+      },
+      "needReports": "Udział online wymaga raportów kasowych z tego okresu.",
+      "goReports": "Dodaj raport kasowy"
+    },
+    "reports": {
+      "title": "Raporty kasowe",
+      "intro": "Wpisz dzienną sprzedaż w kasie kina. Na tej podstawie liczony jest udział sprzedaży online. Jeden raport na dzień, można go później poprawić.",
+      "newTitle": "Nowy raport",
+      "editTitle": "Popraw raport",
+      "date": "Dzień",
+      "tickets": "Bilety w kasie",
+      "revenue": "Przychód (zł)",
+      "existsHint": "Raport z tego dnia już istnieje. Zapis go poprawi.",
+      "listTitle": "Raporty z ostatnich 90 dni",
+      "none": "Brak raportów w tym okresie.",
+      "errFuture": "Nie można dodać raportu z przyszłości.",
+      "errTickets": "Podaj liczbę całkowitą, 0 lub więcej.",
+      "errRevenue": "Podaj kwotę, np. 3600,50.",
+      "created": "Zapisano raport z {date}.",
+      "updated": "Poprawiono raport z {date}."
     }
   },
   "form": {

@@ -4,6 +4,8 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Układ panelu administratora: menu sekcji i treść. Sekcje dochodzą w częściach etapu 6. */
 export const ADMIN_SECTIONS = [
+  { path: 'kpi', key: 'admin.nav.kpi' },
+  { path: 'reports', key: 'admin.nav.reports' },
   { path: 'halls', key: 'admin.nav.halls' },
   { path: 'pricing', key: 'admin.nav.pricing' },
   { path: 'movies', key: 'admin.nav.movies' },
