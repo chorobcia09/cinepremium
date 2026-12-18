@@ -1,0 +1,101 @@
+@if (visible()) {
+  <div class="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3">
+    @if (open()) {
+      <section id="advisor-panel" role="dialog" aria-modal="false" aria-labelledby="advisor-title" (keydown)="onPanelKey($event)"
+               class="advisor-panel flex flex-col bg-[#121214] border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden">
+        <header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-zinc-800">
+          <h2 id="advisor-title" class="text-base font-black text-white">{{ 'advisor.title' | t }}</h2>
+          <div class="flex items-center gap-1">
+            <button type="button" class="advisor-icon-btn text-xs font-bold px-3 whitespace-nowrap" (click)="reset()"
+                    [disabled]="!session() || sending() || resetting()">
+              {{ (resetting() ? 'advisor.resetting' : 'advisor.reset') | t }}
+            </button>
+            <button type="button" class="advisor-icon-btn w-11" (click)="close()" [attr.aria-label]="'advisor.close' | t">
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+        </header>
+
+        <div #log class="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3 text-sm">
+          @if (starting()) {
+            <p class="text-neutral-300" role="status">{{ 'advisor.starting' | t }}</p>
+          } @else if (startFailed()) {
+            <p class="text-red-300" role="alert">{{ 'advisor.startError' | t }}</p>
+            <button type="button" class="btn-secondary self-start" (click)="start()">{{ 'advisor.retryStart' | t }}</button>
+          }
+
+          @if (session(); as s) {
+            @if (s.notice) {
+              <p class="text-xs text-amber-100 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">{{ s.notice }}</p>
+            }
+            @if (s.greeting) {
+              <div class="advisor-bubble advisor-bubble-ai">{{ s.greeting }}</div>
+            }
+          }
+          @if (info()) {
+            <p class="text-xs text-neutral-300 text-center">{{ info() }}</p>
+          }
+
+          @for (m of messages(); track $index) {
+            <ng-container *ngTemplateOutlet="bubble; context: { $implicit: m }" />
+          }
+          @if (streaming(); as m) {
+            @if (m.text) {
+              <ng-container *ngTemplateOutlet="bubble; context: { $implicit: m }" />
+            } @else {
+              <p class="text-neutral-400 text-xs" role="status">{{ 'advisor.thinking' | t }}</p>
+            }
+          }
+
+          @if (error(); as e) {
+            <div class="text-red-200 bg-red-950/40 border border-red-900 rounded-xl p-3 flex flex-col gap-2" role="alert">
+              <p>{{ e.text }}</p>
+              @if (e.search) {
+                <a routerLink="/movies" class="link" (click)="open.set(false)">{{ 'advisor.searchInstead' | t }}</a>
+              }
+            </div>
+          }
+        </div>
+
+        <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+
+        <form class="border-t border-zinc-800 p-3 flex flex-col gap-1" (submit)="$event.preventDefault(); send()">
+          <label for="advisor-input" class="sr-only">{{ 'advisor.inputLabel' | t }}</label>
+          <div class="flex gap-2 items-end">
+            <textarea #input id="advisor-input" rows="2" class="form-input flex-1 resize-none text-sm"
+                      [placeholder]="'advisor.placeholder' | t" [value]="draft()" (input)="draft.set($any($event.target).value)"
+                      (keydown)="onInputKey($event)" [attr.aria-invalid]="tooLong()" aria-describedby="advisor-count"
+                      [disabled]="!session()"></textarea>
+            <button type="submit" class="btn-primary px-4" [disabled]="!canSend()">{{ 'advisor.send' | t }}</button>
+          </div>
+          <p id="advisor-count" class="text-[11px] text-right" [class.text-red-300]="tooLong()" [class.text-neutral-500]="!tooLong()">
+            @if (tooLong()) { {{ 'advisor.tooLong' | t: { n: maxLength } }} } @else { {{ 'advisor.chars' | t: { n: draft().length, max: maxLength } }} }
+          </p>
+        </form>
+      </section>
+    }
+
+    <button #launcher type="button" class="advisor-launcher" [class.max-sm:hidden]="open()" (click)="toggle()"
+            [attr.aria-expanded]="open()" aria-controls="advisor-panel" [attr.aria-label]="'advisor.openHint' | t">
+      <span aria-hidden="true">✦</span>
+      <span class="hidden sm:inline">{{ 'advisor.open' | t }}</span>
+    </button>
+  </div>
+}
+
+<ng-template #bubble let-m>
+  <div class="flex flex-col gap-2" [class.items-end]="m.role === 'user'">
+    <p class="advisor-bubble" [class.advisor-bubble-user]="m.role === 'user'" [class.advisor-bubble-ai]="m.role !== 'user'">
+      <span class="sr-only">{{ (m.role === 'user' ? 'advisor.you' : 'advisor.assistant') | t }}: </span>{{ m.text }}
+    </p>
+    @for (rec of m.recommendations ?? []; track rec.screeningId) {
+      <article class="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 flex flex-col gap-1.5"
+               [attr.aria-label]="'advisor.recommendation' | t: { title: rec.title }">
+        <h3 class="font-black text-sm text-white">{{ rec.title }}</h3>
+        <p class="text-xs text-neutral-300">{{ local(rec.startsAt) | date: 'EEEE, d MMMM, HH:mm' : '' : 'pl' }} • {{ rec.hallName }}</p>
+        <p class="text-xs text-neutral-400">{{ rec.reason }}</p>
+        <button type="button" class="btn-primary self-start !min-h-11 !py-2 text-xs" (click)="pick(rec)">{{ 'advisor.pickSeats' | t }}</button>
+      </article>
+    }
+  </div>
+</ng-template>

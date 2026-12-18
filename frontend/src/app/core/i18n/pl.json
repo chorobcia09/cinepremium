@@ -309,5 +309,33 @@
     "qrAlt": "Kod QR biletu {code}",
     "noPoster": "Brak plakatu",
     "toOrders": "Zobacz moje zamówienia"
+  },
+  "advisor": {
+    "open": "Doradca filmowy",
+    "openHint": "Zapytaj AI, co obejrzeć",
+    "title": "Doradca filmowy AI",
+    "close": "Zamknij doradcę",
+    "reset": "Nowa rozmowa",
+    "resetting": "Czyszczenie…",
+    "starting": "Łączenie z doradcą…",
+    "startError": "Nie udało się uruchomić doradcy. Spróbuj ponownie za chwilę.",
+    "retryStart": "Spróbuj ponownie",
+    "you": "Ty",
+    "assistant": "Doradca",
+    "inputLabel": "Twoja wiadomość",
+    "placeholder": "Np. coś na wieczór z dziećmi",
+    "send": "Wyślij",
+    "thinking": "Doradca pisze…",
+    "answered": "Doradca odpowiedział: {text}",
+    "tooLong": "Wiadomość może mieć najwyżej {n} znaków.",
+    "chars": "{n}/{max}",
+    "pickSeats": "Wybierz miejsca",
+    "recommendation": "Polecany seans: {title}",
+    "expired": "Poprzednia rozmowa wygasła, zaczynamy nową.",
+    "busy": "Poprzednia wiadomość jeszcze się przetwarza. Poczekaj na odpowiedź.",
+    "rateLimited": "Wysłano zbyt wiele wiadomości. Odczekaj minutę i spróbuj ponownie.",
+    "unavailable": "Doradca jest chwilowo niedostępny.",
+    "searchInstead": "Wyszukaj film w repertuarze",
+    "genericError": "Nie udało się wysłać wiadomości."
   }
 }
