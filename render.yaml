@@ -51,6 +51,6 @@ services:
       - key: PAYMENT_DRIVER
         value: fake
       - key: PDF_DRIVER
-        value: fake
+        value: dompdf          # bilety PDF z kodem QR; fake = sam tekst
       - key: LLM_DRIVER
         value: fake
