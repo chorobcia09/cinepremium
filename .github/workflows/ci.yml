@@ -77,6 +77,10 @@ jobs:
           --coverage-clover coverage.xml
           --coverage-text --colors=never
 
+      - name: Nieudane testy jako adnotacje
+        if: always()
+        run: php ../.github/scripts/junit-annotations.php junit.xml
+
       - name: Bramka pokrycia (min. 80% instrukcji w app/)
         run: php ../.github/scripts/coverage-gate.php coverage.xml 80
 
