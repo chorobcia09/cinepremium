@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MovieService, MovieShow } from '../../../../services/movie-service';
 import { TPipe } from '../../../../core/i18n/t.pipe';
@@ -36,7 +36,11 @@ export class MovieShowPicker {
   selectedDate = signal<string | null>(null);
 
   constructor() {
-    effect(() => void this.load(this.movieId()));
+    // untracked: zapytanie HTTP czyta sygnały (token, licznik ładowania) i bez tego efekt odpalałby się w kółko
+    effect(() => {
+      const value = this.movieId();
+      untracked(() => void this.load(value));
+    });
   }
 
   private async load(movieId: number) {

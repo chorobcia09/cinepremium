@@ -1,7 +1,12 @@
+import { registerLocaleData } from '@angular/common';
+import localePl from '@angular/common/locales/pl';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { apiInterceptor } from '../core/api.interceptor';
+
+// jak w app.config.ts: daty i kwoty w szablonach formatujemy po polsku
+registerLocaleData(localePl);
 
 /** Wspólne providery testów: router bez tras i HttpClient z interceptorem na atrapie backendu. */
 export const testProviders = [
