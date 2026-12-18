@@ -6,7 +6,11 @@ use App\Models\Movie;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Film w panelu: karta filmu + isActive (archiwum) i liczba seansów (withCount('screenings')). @mixin Movie */
+/**
+ * Film w panelu: karta filmu + isActive (archiwum) i liczba seansów (withCount('screenings')).
+ *
+ * @mixin Movie
+ */
 class MovieAdminResource extends JsonResource
 {
     public function toArray(Request $request): array

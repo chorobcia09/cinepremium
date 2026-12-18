@@ -160,3 +160,14 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 - Raport kasowy: poprawa nie zmienia `entered_by_id`; wyścig dwóch pierwszych zapisów kończy się UNIQUE i jest ponawiany jako poprawka.
 
 **Weryfikacja:** 330 testów, 2254 asercje (12 nowych: zdarzenia i hash z solą, walidacja, rejestracja→start→opłacenie z czasem 95 s, doradca, role, upsert, wartości ujemne, KPI z danymi liczonymi ręcznie i bez danych).
+
+## Faza 9 – dokumentacja API (OpenAPI)
+**Zrobione:** `dedoc/scramble` (OpenAPI 3.1, UI pod `/docs/api`, JSON pod `/docs/api.json`), schemat bezpieczeństwa Bearer, opis API, gate `viewApiDocs` (otwarte poza produkcją), test `ApiDocumentationTest` sprawdzający, że **każda** trasa `api/*` ma operację w dokumencie (66 z 66), zamiana adnotacji testu na atrybut `#[DataProvider]`.
+
+**Decyzje i uwagi:**
+- Dokumentacja jest generowana z kodu, więc nie rozjeżdża się z implementacją. `frontend-contract.md` zostaje źródłem reguł biznesowych i przykładów.
+- Trzy zasoby przyjmujące tablice (`SeatPlan`, `AuthToken`, `HallDetail`) mają w OpenAPI mniej szczegółowy schemat odpowiedzi (ostrzeżenie JR001); struktura odpowiedzi jest opisana w kontrakcie.
+- **Nie zrobione, wymaga zgody i kluczy użytkownika:** prawdziwe sterowniki (Przelewy24 sandbox, SMTP, PDF z QR, model językowy) oraz test obciążeniowy 40 równoległych rozmów AI (NFR-WYD-07). Interfejsy i konfiguracja `config/services.php` są gotowe, więc dojdą bez zmian w serwisach.
+- `composer audit` zgłasza 3 ostrzeżenia: `laravel/pint` (narzędzie deweloperskie) i dwa dla `symfony/yaml` (zależność pośrednia). Do przejrzenia przy aktualizacji zależności.
+
+**Weryfikacja:** 332 testy, 2259 asercji.

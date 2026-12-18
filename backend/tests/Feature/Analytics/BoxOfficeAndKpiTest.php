@@ -9,6 +9,7 @@ use App\Models\BoxOfficeReport;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\BuildsOrders;
 use Tests\TestCase;
 
@@ -49,7 +50,7 @@ class BoxOfficeAndKpiTest extends TestCase
         $this->assertNotNull($other);
     }
 
-    /** @dataProvider invalidReports */
+    #[DataProvider('invalidReports')]
     public function test_report_values_must_be_non_negative(array $body): void
     {
         $this->actingAsAdmin();

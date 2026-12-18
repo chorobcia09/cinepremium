@@ -46,3 +46,6 @@ vendor/bin/pint               # PSR-12
 
 ## Integracje zewnętrzne
 Przelewy24, generator PDF i model AI działają za interfejsami (NFR-ROZ-01). Sterownik wybiera się w `.env` (`PAYMENT_DRIVER`, `PDF_DRIVER`, `LLM_DRIVER`). Domyślnie `fake`, bez zewnętrznych kont. Poczta domyślnie trafia do logu (`MAIL_MAILER=log`).
+
+## Dokumentacja API (OpenAPI)
+Po `php artisan serve`: UI pod `http://localhost:8000/docs/api`, dokument JSON pod `/docs/api.json` (eksport do pliku: `php artisan scramble:export`). Generuje ją `dedoc/scramble` z tras, FormRequestów i Resources. Poza produkcją jest otwarta, na produkcji zamknięta.

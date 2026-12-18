@@ -10,11 +10,15 @@ use App\Integrations\Fake\FakePdfRenderer;
 use App\Integrations\Fake\FakePrzelewy24Gateway;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
@@ -64,6 +68,19 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->configureRateLimiting();
+        $this->configureApiDocs();
+    }
+
+    /** NFR-UTR-01: dokumentacja OpenAPI generowana z kodu (`/docs/api`, `/docs/api.json`); logowanie tokenem Bearer. */
+    private function configureApiDocs(): void
+    {
+        // Interfejs i JSON dokumentacji: poza produkcją otwarte (praca nad frontendem), na produkcji zamknięte.
+        Gate::define('viewApiDocs', fn (?User $user = null) => ! $this->app->isProduction());
+
+        Scramble::configure()
+            ->withDocumentTransformers(function (OpenApi $openApi) {
+                $openApi->secure(SecurityScheme::http('bearer'));
+            });
     }
 
     private function configureRateLimiting(): void

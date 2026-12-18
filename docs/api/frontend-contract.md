@@ -2,6 +2,9 @@
 
 Bazowy URL: `http://localhost:8000/api` (konfigurowalny). Ten plik jest aktualizowany po każdej fazie backendu. Status endpointu: ✅ gotowy · 🚧 planowany.
 
+## Dokumentacja OpenAPI
+Interaktywna dokumentacja generowana z kodu: `http://localhost:8000/docs/api` (UI z możliwością wypróbowania), surowy dokument: `http://localhost:8000/docs/api.json` (do generatora klienta TypeScript). Obejmuje wszystkie endpointy `/api` (test `ApiDocumentationTest` pilnuje pokrycia). Poza środowiskiem produkcyjnym jest otwarta, na produkcji zamknięta (gate `viewApiDocs`). Przy rozbieżności obowiązuje ten plik, bo zawiera reguły biznesowe i przykłady, a OpenAPI opisuje strukturę.
+
 ## Konwencje
 - **JSON w camelCase.** Daty i czasy w ISO 8601 UTC (`2026-12-17T18:30:00Z`), daty bez czasu jako `YYYY-MM-DD`. Frontend wyświetla czas w strefie Europe/Warsaw.
 - Kwoty jako **string z dwoma miejscami** (`"35.00"`), żeby uniknąć błędów float. Waluta zawsze PLN.
