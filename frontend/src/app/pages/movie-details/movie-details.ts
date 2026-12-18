@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Movie, MovieService } from '../../services/movie-service';
@@ -33,7 +33,11 @@ export class MovieDetails {
 
   constructor() {
     // przejście między filmami (ten sam komponent, inne :id) ładuje nowy film
-    effect(() => void this.load(this.id()));
+    // untracked: zapytanie HTTP czyta sygnały (token, licznik ładowania) i bez tego efekt odpalałby się w kółko
+    effect(() => {
+      const value = this.id();
+      untracked(() => void this.load(value));
+    });
   }
 
   private async load(id: string) {
