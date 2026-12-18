@@ -161,7 +161,7 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 
 **Weryfikacja:** 330 testów, 2254 asercje (12 nowych: zdarzenia i hash z solą, walidacja, rejestracja→start→opłacenie z czasem 95 s, doradca, role, upsert, wartości ujemne, KPI z danymi liczonymi ręcznie i bez danych).
 
-## Faza 9 – dokumentacja API (OpenAPI)
+## Faza 9 – dokumentacja API (OpenAPI) · commit 4898084
 **Zrobione:** `dedoc/scramble` (OpenAPI 3.1, UI pod `/docs/api`, JSON pod `/docs/api.json`), schemat bezpieczeństwa Bearer, opis API, gate `viewApiDocs` (otwarte poza produkcją), test `ApiDocumentationTest` sprawdzający, że **każda** trasa `api/*` ma operację w dokumencie (66 z 66), zamiana adnotacji testu na atrybut `#[DataProvider]`.
 
 **Decyzje i uwagi:**
