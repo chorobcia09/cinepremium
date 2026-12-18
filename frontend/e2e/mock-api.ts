@@ -1,4 +1,4 @@
-import { Page, Route } from '@playwright/test';
+import { Page, Route, expect } from '@playwright/test';
 
 /** Atrapa API dla testów E2E: kształty jak w docs/api/frontend-contract.md, stan w pamięci jednego testu. */
 export const API = 'http://localhost:8000/api';
@@ -158,4 +158,6 @@ export async function login(page: Page, email: string) {
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Hasło', { exact: true }).fill('Haslo1234');
   await page.getByRole('button', { name: 'Zaloguj się' }).last().click();
+  // czekamy, aż sesja się zapisze i nastąpi przekierowanie, zanim test przejdzie dalej
+  await expect(page).not.toHaveURL(/\/login/);
 }
