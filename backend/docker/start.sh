@@ -9,6 +9,17 @@ sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-
 
 if [ -z "$APP_KEY" ]; then echo "Brak APP_KEY (wygeneruj: php artisan key:generate --show)"; exit 1; fi
 
+# Częsty błąd: klucz wklejony bez prefiksu "base64:" (44 znaki kończące się "="). Laravel traktuje go wtedy jak surowy
+# napis o złej długości i zgłasza "Unsupported cipher or incorrect key length" (500 na trasach z ciasteczkami, np. /docs/api).
+case "$APP_KEY" in
+  base64:*) ;;
+  *=) if [ "${#APP_KEY}" -eq 44 ]; then export APP_KEY="base64:$APP_KEY"; echo "APP_KEY: dopisano brakujący prefiks base64:"; fi ;;
+esac
+case "$APP_KEY" in
+  base64:*) ;;
+  *) if [ "${#APP_KEY}" -ne 32 ]; then echo "APP_KEY ma zły format. Wygeneruj poprawny: php artisan key:generate --show (wynik zaczyna się od base64:)"; exit 1; fi ;;
+esac
+
 php artisan config:cache
 php artisan route:cache
 php artisan migrate --force      # tylko dopisuje brakujące migracje, nie kasuje danych
