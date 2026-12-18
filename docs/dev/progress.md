@@ -5,14 +5,14 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 
 | Faza | Zakres | Status | Commit |
 |---|---|---|---|
-| 0 | Dokumentacja dla agentów (`docs/spec`, kontrakt, `backend/CLAUDE.md`) | ✅ | `c8fee9d` |
-| 1 | Fundament: schemat PostgreSQL, enumy, modele, maszyna stanów, infrastruktura HTTP, seedery | ✅ | `afb6ead`, `50c122d` |
-| 2 | 2.0 Repertuar, sale i pula (publiczne) | ✅ | `b472918` |
-| 3 | 1.0 Konta i prawa RODO | ✅ | `36b081c` |
-| 4 | 4.0 Rezerwacje i 5.0 Płatności | ✅ | `8eb6f2d` |
-| 5 | 6.0 Bilety PDF i kontrola QR | ✅ | `fa5055f` |
-| 6 | Panel administratora | ✅ | `114cf42` |
-| 7 | 3.0 Doradca AI | ✅ | `413aad5` |
+| 0 | Dokumentacja dla agentów (`docs/spec`, kontrakt, `backend/CLAUDE.md`) | ✅ | `5e9b9ac` |
+| 1 | Fundament: schemat PostgreSQL, enumy, modele, maszyna stanów, infrastruktura HTTP, seedery | ✅ | `8eb3d7b`, `e93ff42` |
+| 2 | 2.0 Repertuar, sale i pula (publiczne) | ✅ | `8106083` |
+| 3 | 1.0 Konta i prawa RODO | ✅ | `6723261` |
+| 4 | 4.0 Rezerwacje i 5.0 Płatności | ✅ | `1cbfc63` |
+| 5 | 6.0 Bilety PDF i kontrola QR | ✅ | `8f2589b` |
+| 6 | Panel administratora | ✅ | `b87bc18` |
+| 7 | 3.0 Doradca AI | ✅ | `4021721` |
 | 8 | 7.0 Analityka i KPI | ⏳ | |
 | 9 | OpenAPI i domknięcie | ⏳ | |
 
@@ -148,7 +148,7 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 
 **Weryfikacja:** 318 testów w obu kolejnościach (m.in. format SSE, repertuar z wszystkimi wykluczeniami, walidacja rekomendacji, awarie przed i w trakcie strumienia, blokada, limity, 24 h, maskowanie danych, brak danych konta w zapytaniu, pytania pomocnicze i odmowy), oraz przebieg na żywo przez prawdziwy serwer HTTP (fragmenty co ok. 60 ms, rekomendacje, 429 przy 21. wiadomości).
 
-## Faza 8 – analityka i KPI (proces 7.0) · commit 4f6c604
+## Faza 8 – analityka i KPI (proces 7.0) · commit 58ed63c
 **Zrobione:** `AnalyticsService`, `BoxOfficeReportService`, listener `RecordAnalyticsEvents` (rejestracja F40, start zakupu F22, opłacenie F42, otwarcie i kliknięcie AI F17), `POST /analytics/events` (wizyta F41), `GET|PUT /admin/box-office-reports`, `GET /admin/kpi`.
 
 **Decyzje i odstępstwa:**
@@ -161,7 +161,7 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 
 **Weryfikacja:** 330 testów, 2254 asercje (12 nowych: zdarzenia i hash z solą, walidacja, rejestracja→start→opłacenie z czasem 95 s, doradca, role, upsert, wartości ujemne, KPI z danymi liczonymi ręcznie i bez danych).
 
-## Faza 9 – dokumentacja API (OpenAPI) · commit 4898084
+## Faza 9 – dokumentacja API (OpenAPI) · commit a448e73
 **Zrobione:** `dedoc/scramble` (OpenAPI 3.1, UI pod `/docs/api`, JSON pod `/docs/api.json`), schemat bezpieczeństwa Bearer, opis API, gate `viewApiDocs` (otwarte poza produkcją), test `ApiDocumentationTest` sprawdzający, że **każda** trasa `api/*` ma operację w dokumencie (66 z 66), zamiana adnotacji testu na atrybut `#[DataProvider]`.
 
 **Decyzje i uwagi:**
