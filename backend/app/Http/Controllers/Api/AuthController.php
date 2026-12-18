@@ -3,80 +3,68 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Http\Requests\RegisterRequest;
-use Illuminate\Http\Request;
+use App\Http\Requests\Account\ForgotPasswordRequest;
+use App\Http\Requests\Account\LoginRequest;
+use App\Http\Requests\Account\RegisterRequest;
+use App\Http\Requests\Account\ResetPasswordRequest;
+use App\Http\Requests\Account\VerifyEmailRequest;
+use App\Http\Resources\AuthTokenResource;
+use App\Http\Resources\UserResource;
+use App\Services\Account\AccountService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
+/** Proces 1.0 – rejestracja, logowanie, hasło, potwierdzenie e-mail (PSPEC 1.0). */
 class AuthController extends Controller
 {
-    /**
-     * Rejestracja nowego użytkownika
-     */
+    public function __construct(private readonly AccountService $accounts) {}
+
+    /** POST /api/auth/register – 201 z tokenem (FR-AUTH-01…06). */
     public function register(RegisterRequest $request): JsonResponse
     {
-        // Tworzenie użytkownika w bazie danych (dane są już bezpieczne, bo przeszły walidację z RegisterRequest)
-        $user = User::create([
-            'firstName' => $request->firstName,
-            'lastName' => $request->lastName,
-            'email' => $request->email,
-            'password' => Hash::make($request->password), // Szyfrowanie hasła
-        ]);
-
-        // Generowanie tokenu Sanctum dla nowo zarejestrowanego użytkownika
-        $token = $user->createToken('auth_token')->plainTextToken;
-
-        // Zwracamy token i dane użytkownika do Angulara
-        return response()->json([
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'user' => $user
-        ], 201);
+        return AuthTokenResource::make($this->accounts->register($request->validated()))
+            ->response()
+            ->setStatusCode(201);
     }
 
-    /**
-     * Logowanie użytkownika
-     */
-    public function login(Request $request): JsonResponse
+    /** POST /api/auth/login – 200 z tokenem; 401 „Niepoprawne dane logowania.”; 429 po 5 próbach/min. */
+    public function login(LoginRequest $request): AuthTokenResource
     {
-        // Prosta walidacja pól logowania bezpośrednio w metodzie
-        $request->validate([
-            'email' => 'required|string|email',
-            'password' => 'required|string',
-        ]);
-
-        // Próba zalogowania użytkownika (Auth::attempt automatycznie sprawdza hasło i je porównuje z hashem w bazie)
-        if (!Auth::attempt($request->only('email', 'password'))) {
-            return response()->json([
-                'message' => 'Niepoprawne dane logowania.'
-            ], 401); // Błąd 401 Unauthorized
-        }
-
-        // Jeśli dane są poprawne, wyciągamy użytkownika z bazy
-        $user = User::where('email', $request->email)->firstOrFail();
-
-        // Generujemy dla niego nowy token Sanctum
-        $token = $user->createToken('auth_token')->plainTextToken;
-
-        return response()->json([
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'user' => $user
-        ], 200);
+        return AuthTokenResource::make($this->accounts->login($request->validated('email'), $request->validated('password')));
     }
 
-    /**
-     * Wylogowanie (unieważnienie tokenu)
-     */
+    /** POST /api/auth/logout – „Pomyślnie wylogowano” (FR-AUTH-09). */
     public function logout(Request $request): JsonResponse
     {
-        // Usuwamy token, z którego użytkownik aktualnie skorzystał, aby autoryzować to żądanie
-        $request->user()->currentAccessToken()->delete();
+        $this->accounts->logout($request->user());
+
+        return response()->json(['message' => AccountService::LOGGED_OUT]);
+    }
+
+    /** POST /api/auth/forgot-password – zawsze ta sama odpowiedź (FR-AUTH-12). */
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $this->accounts->requestPasswordReset($request->validated('email'));
+
+        return response()->json(['message' => 'Jeśli konto z tym adresem e-mail istnieje, wysłaliśmy wiadomość z linkiem do zmiany hasła.']);
+    }
+
+    /** POST /api/auth/reset-password – 200; 422 przy nieznanym lub użytym tokenie. */
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $this->accounts->resetPassword($request->validated('token'), $request->validated('password'));
+
+        return response()->json(['message' => 'Hasło zostało zmienione. Zaloguj się nowym hasłem.']);
+    }
+
+    /** POST /api/auth/verify-email – 200; 422 przy nieznanym lub użytym tokenie (FR-AUTH-15). */
+    public function verifyEmail(VerifyEmailRequest $request): JsonResponse
+    {
+        $user = $this->accounts->verifyEmail($request->validated('token'));
 
         return response()->json([
-            'message' => 'Pomyślnie wylogowano.'
-        ], 200);
+            'message' => 'Adres e-mail został potwierdzony.',
+            'data' => UserResource::make($user),
+        ]);
     }
 }
