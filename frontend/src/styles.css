@@ -102,3 +102,31 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* Wspólne klasy aplikacji */
+@layer components {
+  .nav-link {
+    @apply inline-flex min-h-11 items-center rounded-xl border border-white/5 bg-white/5 px-3 py-2 text-xs font-bold text-neutral-300 transition-all hover:bg-white/10 hover:text-white sm:px-4;
+  }
+}
+
+/* Widoczny wskaźnik fokusu dla obsługi klawiaturą (NFR-UZY-02) */
+:focus-visible {
+  outline: 2px solid #ef4444;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 200;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: #dc2626;
+  color: #fff;
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 1rem;
+}
