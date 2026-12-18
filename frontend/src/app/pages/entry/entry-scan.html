@@ -1,0 +1,96 @@
+<section class="min-h-[70vh] bg-[#09090b] text-white px-4 py-6 flex flex-col items-center" aria-labelledby="scan-title">
+  <div class="w-full max-w-xl flex flex-col gap-5">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h1 id="scan-title" class="text-2xl font-black">{{ 'entry.title' | t }}</h1>
+        @if (screening(); as s) {
+          <p class="text-sm text-neutral-200 mt-1">
+            <span class="font-bold tabular-nums">{{ local(s.startsAt) | date: 'HH:mm' }}</span> · {{ s.movieTitle }} · {{ s.hall.name }}
+          </p>
+        }
+      </div>
+      <a routerLink="/entry" class="btn-secondary shrink-0">{{ 'entry.changeScreening' | t }}</a>
+    </div>
+
+    @if (notFound()) {
+      <p class="text-neutral-300" role="alert">{{ 'entry.notFound' | t }}</p>
+    }
+
+    @if (screening()) {
+      <!-- wynik: duży, opisany słowem (WCAG 1.4.1), na nim fokus po każdym skanie -->
+      <div #resultBox tabindex="-1" aria-live="assertive" class="outline-none">
+        @if (step() === 'checking') {
+          <p class="entry-result entry-result-wait">{{ 'entry.checking' | t }}</p>
+        } @else if (result(); as r) {
+          <div class="entry-result" [attr.data-result]="step() === 'admitted' && r.result === 'valid' ? 'admitted' : r.result">
+            <p class="text-3xl sm:text-4xl font-black leading-tight">
+              <span aria-hidden="true">{{ r.result === 'valid' ? '✓' : r.result === 'used' ? '!' : '✕' }}</span>
+              {{ step() === 'admitted' && r.result === 'valid' ? ('entry.admitted' | t) : r.label }}
+            </p>
+            @if (r.seat; as seat) {
+              <p class="text-xl font-bold mt-2">{{ 'entry.seat' | t: { row: seat.rowLabel, seat: seat.seatNumber, zone: seat.zoneLabel } }}</p>
+            }
+            @if (r.ticketCode) {
+              <p class="font-mono text-sm mt-1 opacity-90">{{ r.ticketCode }}</p>
+            }
+            @if (r.result === 'used' && r.scannedAt) {
+              <p class="text-sm mt-1">{{ 'entry.scannedAt' | t: { time: (local(r.scannedAt) | date: 'HH:mm:ss') ?? '' } }}</p>
+            }
+          </div>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="text-sm text-red-300 bg-red-950/30 border border-red-900 rounded-lg p-3" role="alert">{{ error() }}</p>
+      }
+
+      @if (step() === 'verified' || step() === 'admitting' || step() === 'admitted') {
+        <div class="flex gap-3">
+          @if (result()?.result === 'valid' && step() !== 'admitted') {
+            <button type="button" class="btn-primary flex-1 !min-h-14 text-lg" (click)="admit()" [disabled]="step() === 'admitting'">
+              {{ (step() === 'admitting' ? 'entry.admitting' : 'entry.admit') | t }}
+            </button>
+          }
+          <button type="button" class="btn-secondary flex-1 !min-h-14 text-lg" (click)="next()" [disabled]="step() === 'admitting'">
+            {{ (result()?.result === 'valid' && step() !== 'admitted' ? 'entry.skip' : 'entry.next') | t }}
+          </button>
+        </div>
+      }
+
+      <section class="flex flex-col gap-3" aria-labelledby="cam-title">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="cam-title" class="text-sm uppercase tracking-widest text-neutral-400 font-bold">{{ 'entry.cameraTitle' | t }}</h2>
+          @if (cameraOn()) {
+            <button type="button" class="btn-secondary" (click)="stopCamera()">{{ 'entry.cameraStop' | t }}</button>
+          } @else {
+            <button type="button" class="btn-primary" (click)="startCamera()" [disabled]="cameraStarting()">
+              {{ (cameraStarting() ? 'entry.cameraStarting' : 'entry.cameraStart') | t }}
+            </button>
+          }
+        </div>
+        <div class="relative w-full aspect-square sm:aspect-video bg-black rounded-2xl overflow-hidden border border-zinc-800"
+             [class.hidden]="!cameraOn() && !cameraStarting()">
+          <video #video class="w-full h-full object-cover" muted playsinline [attr.aria-label]="'entry.cameraAlt' | t"></video>
+          <div class="absolute inset-[18%] border-4 border-white/70 rounded-2xl pointer-events-none" aria-hidden="true"></div>
+        </div>
+        @if (cameraOn()) {
+          <p class="text-sm text-neutral-300">{{ 'entry.cameraHint' | t }}</p>
+        }
+        @if (cameraError()) {
+          <p class="text-sm text-amber-200" role="alert">{{ 'entry.cameraError' | t }}</p>
+        }
+      </section>
+
+      <form class="flex flex-col gap-2" (submit)="$event.preventDefault(); submitManual()">
+        <label for="manual-code" class="form-label">{{ 'entry.manualLabel' | t }}</label>
+        <div class="flex gap-2">
+          <input id="manual-code" class="form-input flex-1 font-mono uppercase" autocomplete="off" autocapitalize="characters"
+                 [placeholder]="'entry.manualPlaceholder' | t" [ngModel]="manualCode()" (ngModelChange)="manualCode.set($event)" name="code" />
+          <button type="submit" class="btn-primary" [disabled]="!manualCode().trim() || step() === 'checking' || step() === 'admitting'">
+            {{ 'entry.check' | t }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

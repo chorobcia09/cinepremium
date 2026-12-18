@@ -184,6 +184,23 @@
   .advisor-bubble-user {
     @apply self-end bg-red-600 text-white;
   }
+  /* wynik skanu biletu: kolor wspiera słowo i symbol */
+  .entry-result {
+    @apply rounded-2xl border-4 p-5 text-white;
+  }
+  .entry-result-wait {
+    @apply border-zinc-600 bg-zinc-800 text-xl font-bold;
+  }
+  .entry-result[data-result='valid'],
+  .entry-result[data-result='admitted'] {
+    @apply border-emerald-400 bg-emerald-700;
+  }
+  .entry-result[data-result='used'] {
+    @apply border-amber-300 bg-amber-700;
+  }
+  .entry-result[data-result='invalid'] {
+    @apply border-red-400 bg-red-800;
+  }
   .btn-secondary {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50;
   }
