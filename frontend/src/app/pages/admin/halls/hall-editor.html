@@ -1,0 +1,119 @@
+<section class="flex flex-col gap-5" aria-labelledby="hall-title">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 id="hall-title" class="text-3xl font-black">{{ (isNew() ? 'admin.halls.newTitle' : 'admin.halls.editTitle') | t }}</h1>
+    <a routerLink="/admin/halls" class="link text-sm">{{ 'admin.halls.back' | t }}</a>
+  </div>
+
+  @if (state() === 'loading') {
+    <p class="text-sm text-neutral-300" role="status">{{ 'admin.loading' | t }}</p>
+  } @else if (state() === 'error') {
+    <p class="text-sm text-red-300" role="alert">{{ loadError() }}</p>
+  } @else {
+    <div class="flex flex-col gap-1.5 max-w-md">
+      <label for="hall-name" class="form-label">{{ 'admin.halls.name' | t }}</label>
+      <input id="hall-name" class="form-input" maxlength="100" [ngModel]="name()" (ngModelChange)="name.set($event); dirty.set(true)" />
+    </div>
+
+    @if (!layout()) {
+      <!-- nowa sala: najpierw prostokątny układ, potem poprawki narzędziami -->
+      <form class="bg-[#121214] border border-zinc-800 rounded-2xl p-4 flex flex-wrap items-end gap-4 max-w-2xl" (submit)="$event.preventDefault(); generateLayout()">
+        <p class="w-full text-sm text-neutral-300">{{ 'admin.halls.generateHint' | t }}</p>
+        <div class="flex flex-col gap-1.5">
+          <label for="gen-rows" class="form-label">{{ 'admin.halls.rowsCount' | t }}</label>
+          <input id="gen-rows" type="number" min="1" max="26" class="form-input w-28" [ngModel]="genRows()" (ngModelChange)="genRows.set($event)" name="rows" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="gen-per" class="form-label">{{ 'admin.halls.perRow' | t }}</label>
+          <input id="gen-per" type="number" min="1" [max]="maxGrid" class="form-input w-28" [ngModel]="genPerRow()" (ngModelChange)="genPerRow.set($event)" name="per" />
+        </div>
+        <button type="submit" class="btn-primary">{{ 'admin.halls.generate' | t }}</button>
+      </form>
+    } @else {
+      <fieldset class="flex flex-col gap-2">
+        <legend class="form-label mb-2">{{ 'admin.halls.toolLegend' | t }}</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (t of tools; track t.value) {
+            <label class="hall-tool" [class.hall-tool-active]="tool() === t.value">
+              <input type="radio" name="tool" class="sr-only" [value]="t.value" [checked]="tool() === t.value" (change)="tool.set(t.value)" />
+              <span class="hall-swatch" [attr.data-tool]="t.value" aria-hidden="true"></span>
+              {{ t.key | t }}
+            </label>
+          }
+        </div>
+        <p class="text-xs text-neutral-400">{{ 'admin.halls.toolHint' | t }}</p>
+      </fieldset>
+
+      <div class="flex flex-wrap items-end gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label for="size-rows" class="form-label">{{ 'admin.halls.gridRows' | t }}</label>
+          <input id="size-rows" type="number" min="1" [max]="maxGrid" class="form-input w-24" [ngModel]="sizeRows()" (ngModelChange)="sizeRows.set($event)" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="size-cols" class="form-label">{{ 'admin.halls.gridCols' | t }}</label>
+          <input id="size-cols" type="number" min="1" [max]="maxGrid" class="form-input w-24" [ngModel]="sizeCols()" (ngModelChange)="sizeCols.set($event)" />
+        </div>
+        <button type="button" class="btn-secondary" (click)="applySize()">{{ 'admin.halls.resize' | t }}</button>
+        <button type="button" class="btn-secondary" (click)="renumberAll()">{{ 'admin.halls.renumber' | t }}</button>
+      </div>
+
+      <p class="sr-only" aria-live="polite">{{ message() }}</p>
+      @if (message()) {
+        <p class="text-sm text-neutral-300" aria-hidden="true">{{ message() }}</p>
+      }
+
+      <div class="overflow-auto max-w-full border border-zinc-800 rounded-2xl p-4 bg-[#0d0d0f]">
+        <div class="mx-auto mb-4 h-2 w-2/3 rounded-full bg-gradient-to-r from-transparent via-zinc-400 to-transparent" aria-hidden="true"></div>
+        <p class="text-center text-[10px] uppercase tracking-[0.3em] text-neutral-500 mb-4" aria-hidden="true">{{ 'admin.halls.screen' | t }}</p>
+        <div #grid role="grid" [attr.aria-label]="'admin.halls.gridLabel' | t" [attr.aria-rowcount]="layout()!.rows" [attr.aria-colcount]="layout()!.cols" class="flex flex-col gap-1 w-max mx-auto">
+          @for (row of rows(); track $index) {
+            <div role="row" class="flex gap-1 items-center">
+              <span class="w-6 text-right text-[10px] text-neutral-500 tabular-nums mr-1" aria-hidden="true">{{ row[0].row }}</span>
+              @for (cell of row; track cell.col) {
+                <button type="button" role="gridcell" class="hall-cell"
+                        [attr.data-cell]="cell.row + ':' + cell.col"
+                        [attr.data-zone]="cell.seat?.zoneCode" [attr.data-pool]="cell.seat?.poolStatus"
+                        [class.hall-cell-empty]="!cell.seat" [class.hall-cell-locked]="cell.seat?.locked"
+                        [class.hall-cell-conflict]="cell.seat && conflictSeats().includes(label(cell.seat))"
+                        [attr.tabindex]="focused() === cell.row + ':' + cell.col ? 0 : -1"
+                        [attr.aria-label]="cellLabel(cell)"
+                        (click)="apply(cell)" (keydown)="onKey($event, cell)">
+                  @if (cell.seat; as s) {
+                    <span class="text-[9px] leading-none opacity-80" aria-hidden="true">{{ s.rowLabel }}</span>
+                    <span class="text-[11px] font-bold leading-none" aria-hidden="true">{{ s.seatNumber }}</span>
+                    @if (s.locked) { <span class="hall-lock" aria-hidden="true">🔒</span> }
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm max-w-3xl">
+        <div class="hall-stat"><dt>{{ 'admin.halls.statTotal' | t }}</dt><dd>{{ stats().total }}</dd></div>
+        <div class="hall-stat"><dt>{{ 'admin.halls.tool.normal' | t }} / {{ 'admin.halls.tool.premium' | t }} / {{ 'admin.halls.tool.vip' | t }}</dt><dd>{{ stats().normal }} / {{ stats().premium }} / {{ stats().vip }}</dd></div>
+        <div class="hall-stat"><dt>{{ 'admin.halls.tool.online' | t }} / {{ 'admin.halls.tool.box_office' | t }} / {{ 'admin.halls.tool.disabled' | t }}</dt><dd>{{ stats().online }} / {{ stats().box_office }} / {{ stats().disabled }}</dd></div>
+        <div class="hall-stat"><dt>{{ 'admin.halls.statLocked' | t }}</dt><dd>{{ stats().locked }}</dd></div>
+      </dl>
+      @if (stats().locked > 0) {
+        <p class="text-xs text-neutral-400">{{ 'admin.halls.lockedHint' | t }}</p>
+      }
+      @if (duplicates().length) {
+        <p class="text-sm text-amber-200" role="status">{{ 'admin.halls.duplicates' | t: { labels: duplicates().join(', ') } }}</p>
+      }
+    }
+
+    @if (saveError()) {
+      <p class="text-sm text-red-300 bg-red-950/30 border border-red-900 rounded-lg p-3" role="alert">{{ saveError() }}</p>
+    }
+
+    <div class="flex flex-wrap gap-3">
+      <button type="button" class="btn-primary" (click)="save()" [disabled]="saving() || !layout() || (!dirty() && !isNew())">
+        {{ (saving() ? 'admin.saving' : 'admin.halls.save') | t }}
+      </button>
+      @if (dirty() && layout()) {
+        <button type="button" class="btn-secondary" (click)="discard()" [disabled]="saving()">{{ 'admin.halls.discard' | t }}</button>
+      }
+    </div>
+  }
+</section>

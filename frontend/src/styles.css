@@ -201,6 +201,38 @@
   .entry-result[data-result='invalid'] {
     @apply border-red-400 bg-red-800;
   }
+  /* edytor sali w panelu administratora: strefa kolorem i literą, pula obramowaniem i wzorem */
+  .hall-cell {
+    @apply relative flex h-9 w-9 flex-col items-center justify-center rounded-md border-2 text-white transition-transform hover:scale-110 focus-visible:scale-110;
+  }
+  .hall-cell[data-zone='normal'] { @apply border-sky-400 bg-sky-700; }
+  .hall-cell[data-zone='premium'] { @apply border-amber-300 bg-amber-700; }
+  .hall-cell[data-zone='vip'] { @apply border-fuchsia-300 bg-fuchsia-800; }
+  .hall-cell[data-pool='box_office'] { @apply border-dashed border-white; }
+  .hall-cell[data-pool='disabled'] {
+    @apply border-dotted border-neutral-400 bg-neutral-800 text-neutral-400;
+    background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgb(255 255 255 / 0.15) 4px 6px);
+  }
+  .hall-cell-empty { @apply border-zinc-800 bg-transparent hover:border-zinc-600; }
+  .hall-cell-locked { @apply ring-2 ring-white/60; }
+  .hall-cell-conflict { @apply ring-4 ring-red-500; }
+  .hall-lock { @apply absolute -right-1 -top-1 text-[9px]; }
+  .hall-tool {
+    @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-bold text-neutral-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-red-500;
+  }
+  .hall-tool-active { @apply border-red-500 bg-red-500/15 text-white; }
+  .hall-swatch { @apply inline-block h-4 w-4 rounded border-2; }
+  .hall-swatch[data-tool='normal'] { @apply border-sky-400 bg-sky-700; }
+  .hall-swatch[data-tool='premium'] { @apply border-amber-300 bg-amber-700; }
+  .hall-swatch[data-tool='vip'] { @apply border-fuchsia-300 bg-fuchsia-800; }
+  .hall-swatch[data-tool='online'] { @apply border-white bg-transparent; }
+  .hall-swatch[data-tool='box_office'] { @apply border-dashed border-white bg-transparent; }
+  .hall-swatch[data-tool='disabled'] { @apply border-dotted border-neutral-400 bg-neutral-700; }
+  .hall-swatch[data-tool='add'] { @apply border-emerald-400 bg-emerald-700; }
+  .hall-swatch[data-tool='remove'] { @apply border-zinc-600 bg-transparent; }
+  .hall-stat { @apply rounded-xl border border-zinc-800 bg-[#121214] p-3; }
+  .hall-stat dt { @apply text-xs text-neutral-400; }
+  .hall-stat dd { @apply text-lg font-black tabular-nums; }
   .btn-secondary {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50;
   }
