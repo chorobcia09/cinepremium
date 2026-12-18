@@ -12,7 +12,9 @@ if (! is_file($file)) {
 }
 
 $xml = simplexml_load_file($file);
-$escape = fn (string $s) => str_replace(["%", "\r", "\n"], ['%25', '%0D', '%0A'], $s);
+$escape = fn (string $s) => str_replace(['%', "\r", "\n"], ['%25', '%0D', '%0A'], $s);
+// właściwości polecenia (np. title) wymagają dodatkowo znakowania ':' i ',' (inaczej '::' w nazwie testu kończy nagłówek)
+$escapeProperty = fn (string $s) => str_replace([':', ','], ['%3A', '%2C'], $escape($s));
 
 $failed = [];
 foreach ($xml->xpath('//testcase[failure or error]') ?: [] as $case) {
@@ -20,7 +22,7 @@ foreach ($xml->xpath('//testcase[failure or error]') ?: [] as $case) {
     $message = trim(preg_replace('/\s+/', ' ', mb_substr((string) $problem, 0, 600)));
     $name = ((string) $case['class'] ?: (string) $case['classname']).'::'.(string) $case['name'];
     $failed[] = [$name, $message];
-    printf("::error title=%s::%s\n", $escape($name), $escape($message));
+    printf("::error title=%s::%s\n", $escapeProperty($name), $escape($message));
 }
 
 if ($summary = getenv('GITHUB_STEP_SUMMARY')) {
