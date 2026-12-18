@@ -96,20 +96,9 @@ export class MovieShowPicker implements OnInit {
 
   confirmReservation() {
     const showId = this.selectedShowId();
-    if (!showId) return;
-
-    const originalShow = this.allShows().find(s => s.id === showId);
-
-    // 👇 DODAJ TEGO CONSOLE LOGA 👇
-    console.log('WYSYŁAM STAN:', { title: this.movieTitle(), time: originalShow?.startDate });
-
     if (showId) {
-      this.router.navigate(['/show', showId], {
-        state: {
-          movieTitle: this.movieTitle(),
-          startTime: originalShow ? originalShow.startDate : ''
-        }
-      });
+      // dane seansu (tytuł, godzina, sala) strona wyboru miejsc pobiera z API
+      this.router.navigate(['/show', showId]);
     }
   }
 }

@@ -18,6 +18,8 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "outputPath": "dist/cinepremium",
+            "allowedCommonJsDependencies": ["qrcode", "dijkstrajs"],
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {
@@ -34,7 +36,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "600kB",
                   "maximumError": "1MB"
                 },
                 {

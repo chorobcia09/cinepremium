@@ -1,15 +1,20 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { API_URL } from '../core/api.config';
 
 interface LoginResponse {
-  access_token: string;
-  token_type: string;
-  user: {
-    id: number;
-    firstName: string;
-    lastName: string;
-    email: string;
+  data: {
+    accessToken: string;
+    tokenType: string;
+    expiresAt: string;
+    user: {
+      id: number;
+      firstName: string;
+      lastName: string;
+      email: string;
+      role: 'client' | 'entry_staff' | 'admin';
+    };
   };
 }
 
@@ -19,44 +24,42 @@ interface LoginResponse {
 export class AuthService {
   private http = inject(HttpClient);
 
-  private baseUrl = 'http://localhost:8000';
-
   isLoggedIn = signal<boolean>(!!localStorage.getItem('user_token'));
 
   async login(email: string, pass: string): Promise<boolean> {
     try {
       const response = await firstValueFrom(
-        this.http.post<LoginResponse>(`${this.baseUrl}/api/login`, {
-          email,
-          password: pass,
-        }),
+        this.http.post<LoginResponse>(`${API_URL}/auth/login`, { email, password: pass }),
       );
 
-      if (response && response.access_token) {
-        localStorage.setItem('user_token', response.access_token);
+      if (response?.data?.accessToken) {
+        localStorage.setItem('user_token', response.data.accessToken);
         this.isLoggedIn.set(true);
         return true;
       }
       return false;
     } catch (error) {
-      console.error('Błąd logowania w Laravel:', error);
+      // 401 „Niepoprawne dane logowania.”, 429 po 5 próbach na minutę
+      console.error('Błąd logowania:', error);
       return false;
     }
   }
 
   async logout(): Promise<void> {
-    const token = localStorage.getItem('user_token');
-
-    if (token) {
+    if (localStorage.getItem('user_token')) {
       try {
-        const headers = new HttpHeaders().set('Authorization', `Bearer ${token}`);
-
-        await firstValueFrom(this.http.post(`${this.baseUrl}/api/logout`, {}, { headers }));
+        await firstValueFrom(this.http.post(`${API_URL}/auth/logout`, {}));
       } catch (error) {
         console.error('Błąd podczas wylogowywania na backendzie:', error);
       }
     }
 
+    localStorage.removeItem('user_token');
+    this.isLoggedIn.set(false);
+  }
+
+  /** Wygasły lub unieważniony token (401): czyścimy sesję lokalną. */
+  clearSession(): void {
     localStorage.removeItem('user_token');
     this.isLoggedIn.set(false);
   }
