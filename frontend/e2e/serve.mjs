@@ -2,8 +2,10 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../dist/cinepremium/browser/', import.meta.url).pathname;
+// fileURLToPath, nie .pathname: na Windowsie .pathname daje „/D:/…”
+const root = fileURLToPath(new URL('../dist/cinepremium/browser/', import.meta.url));
 const port = Number(process.env.PORT ?? 4300);
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain' };
 
