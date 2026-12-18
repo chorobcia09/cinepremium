@@ -1,0 +1,419 @@
+Admin Access (Tests\Feature\Admin\AdminAccess)
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/halls"
+ [x] Only admins can use admin endpoints with data set "POST /api/admin/halls"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/halls/1"
+ [x] Only admins can use admin endpoints with data set "PUT /api/admin/halls/1"
+ [x] Only admins can use admin endpoints with data set "PUT /api/admin/halls/1/seats"
+ [x] Only admins can use admin endpoints with data set "PATCH /api/admin/halls/1/seats/1"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/pricing-zones"
+ [x] Only admins can use admin endpoints with data set "PUT /api/admin/pricing-zones/normal"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/movies"
+ [x] Only admins can use admin endpoints with data set "POST /api/admin/movies"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/movies/1"
+ [x] Only admins can use admin endpoints with data set "PUT /api/admin/movies/1"
+ [x] Only admins can use admin endpoints with data set "DELETE /api/admin/movies/1"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/screenings"
+ [x] Only admins can use admin endpoints with data set "POST /api/admin/screenings"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/screenings/1"
+ [x] Only admins can use admin endpoints with data set "PUT /api/admin/screenings/1"
+ [x] Only admins can use admin endpoints with data set "POST /api/admin/screenings/1/cancel"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/staff"
+ [x] Only admins can use admin endpoints with data set "POST /api/admin/staff"
+ [x] Only admins can use admin endpoints with data set "POST /api/admin/staff/1/deactivate"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/orders"
+ [x] Only admins can use admin endpoints with data set "POST /api/admin/orders/1/refund"
+ [x] Only admins can use admin endpoints with data set "POST /api/admin/refunds/1/settle"
+ [x] Only admins can use admin endpoints with data set "GET /api/admin/ticket-deliveries"
+
+Admin Registry And Screening Cancel (Tests\Feature\Orders\AdminRegistryAndScreeningCancel)
+ [x] Registry lists orders with payments refunds and alerts without personal data
+ [x] Registry is admin only and uses constant number of queries
+ [x] Cancelled screening cancels pending and refunds paid orders
+ [x] Screening cancellation is idempotent
+
+Admin Ticket Deliveries (Tests\Feature\Tickets\AdminTicketDeliveries)
+ [x] Admin sees deliveries per order newest first
+ [x] Filter by delivery status and validation
+ [x] Only admin can see deliveries and query count is constant
+
+Advisor Conversation (Tests\Feature\Advisor\AdvisorConversation)
+ [x] Opening a chat returns the ai notice and fires the open event
+ [x] Guests and clients get separate unguessable conversations
+ [x] Unknown malformed and expired conversations return 404
+ [x] History expires 24 hours after opening and activity does not extend it
+ [x] Reset clears the history and the model no longer sees it
+ [x] Opening conversations is limited per address
+ [x] Click counts only recommendations from this conversation
+ [x] The conversation never touches the account of a logged in client
+
+Advisor Message (Tests\Feature\Advisor\AdvisorMessage)
+ [x] Reply is streamed as sse with recommendations and saved in the history
+ [x] Message validation and the conversation lock
+ [x] Limit of 20 messages per minute is per conversation
+ [x] Personal data typed in a message is masked before storage and before the model
+ [x] System instruction is constant and user text never enters it
+ [x] Model gets only current playable screenings with free online seats
+ [x] Repertoire size is capped and ordered by start
+ [x] Repertoire is cached briefly and built with a constant number of queries
+ [x] Recommendations outside the repertoire duplicates and extras are dropped
+ [x] Reply without valid recommendations has no recommendations event and recommendations alone are enough
+ [x] Undecided viewer gets helper questions and then recommendations
+ [x] Recommendations follow genre company and time of day
+ [x] Conversation context is used and off topic requests are refused
+ [x] Empty repertoire is handled without recommendations
+ [x] History is trimmed for storage and for the model
+ [x] Provider failure before the stream returns 503 with search fallback and keeps the history clean
+ [x] Empty provider answer counts as unavailable
+ [x] Provider failure mid stream ends the stream with an error event
+ [x] Ai outage does not affect buying tickets
+
+Analytics Events (Tests\Feature\Analytics\AnalyticsEvents)
+ [x] Visit event is stored without user data and with salted hash
+ [x] Visit validation
+ [x] Registration purchase start and paid events with purchase duration
+ [x] Advisor open and click are recorded
+
+Api Documentation (Tests\Feature\Docs\ApiDocumentation)
+ [x] Openapi document covers every api endpoint
+ [x] Docs ui is available locally
+
+Api Infrastructure (Tests\Feature\Http\ApiInfrastructure)
+ [x] Unknown endpoint returns json 404
+ [x] Missing token returns 401 even without accept header
+ [x] Wrong role returns 403
+ [x] Correct role passes
+ [x] Validation errors are reported per field in polish
+ [x] Request id header is returned
+
+Box Office And Kpi (Tests\Feature\Analytics\BoxOfficeAndKpi)
+ [x] Only admin has access
+ [x] Report is created then corrected one per date
+ [x] Report values must be non negative with data set "ujemna liczba"
+ [x] Report values must be non negative with data set "ujemny przychód"
+ [x] Report values must be non negative with data set "brak pól"
+ [x] Report values must be non negative with data set "ułamek biletów"
+ [x] Kpi shows no data when denominators are zero
+ [x] Kpi values
+
+Cancel Order (Tests\Feature\Orders\CancelOrder)
+ [x] R1 foreign order returns 403 and unknown returns 404
+ [x] R2 pending order is cancelled without refund
+ [x] R3 paid order at least 60 minutes before start orders a refund
+ [x] R4 paid order less than 60 minutes before start cannot be cancelled
+ [x] R4 paid order with a used ticket cannot be cancelled
+ [x] R5 other statuses return 409 with data set "wygasłe"
+ [x] R5 other statuses return 409 with data set "anulowane przed płatnością"
+ [x] R5 other statuses return 409 with data set "spóźniona wpłata"
+ [x] R5 other statuses return 409 with data set "zwrot zlecony"
+ [x] R5 other statuses return 409 with data set "zwrot zrealizowany"
+ [x] R5 other statuses return 409 with data set "zwrot nieudany"
+ [x] R5 other statuses return 409 with data set "zrealizowane"
+ [x] Cancelling twice is safe
+ [x] Only clients can cancel
+
+Concurrent Admit (Tests\Feature\Tickets\ConcurrentAdmit)
+ [x] Simultaneous scans of one ticket admit exactly once
+
+Concurrent Reservation (Tests\Feature\Orders\ConcurrentReservation)
+ [x] Exactly one of many simultaneous requests gets the seat
+
+Concurrent Screening (Tests\Feature\Admin\ConcurrentScreening)
+ [x] Exactly one of many overlapping screenings is saved
+
+Dompdf Renderer (Tests\Feature\Tickets\DompdfRenderer)
+ [x] Driver is selected by configuration
+ [x] Qr image is an svg data uri and print size is at least 35 mm
+ [x] Ticket view sets the qr size in millimetres
+ [x] Order pdf is generated with the real driver
+ [x] Personal data export pdf is generated with the real driver
+
+Entry Control (Tests\Feature\Tickets\EntryControl)
+ [x] Reg1 unknown code is invalid
+ [x] Reg2 ticket for another screening is invalid and leaks nothing
+ [x] Reg3 active ticket is valid and verification does not change it
+ [x] Reg3 admit marks the ticket used and a second scan is refused
+ [x] Reg4 ticket used at another station between verify and admit
+ [x] Reg5 expired or cancelled tickets are invalid
+ [x] Active ticket is invalid when the order is no longer paid or the screening is over
+ [x] Code can be scanned from qr or typed in any reasonable form
+ [x] Todays screenings follow the local cinema day not utc
+ [x] Only entry staff can use the scanner
+ [x] Guest gets 401 and input is validated
+
+Expire Orders (Tests\Feature\Orders\ExpireOrders)
+ [x] Pending order expires after 17 minutes and releases seats
+ [x] Order is not expired before 17 minutes
+ [x] Orders in other statuses are left alone
+ [x] Paid order becomes completed after the screening ends
+ [x] Job and artisan command run both steps
+ [x] Job is scheduled every minute
+
+Fake Gateway Flow (Tests\Feature\Orders\FakeGatewayFlow)
+ [x] Pay on the simulated page then cancel and get automatic refund
+ [x] Giving up on the payment page leaves the order pending
+ [x] Paying after the 15 minute window is refunded automatically
+ [x] Paying twice on the page does not charge again
+ [x] Unknown session returns 404
+
+Hall Layout (Tests\Feature\Admin\HallLayout)
+ [x] Creates a hall with a layout including aisles and uppercases row labels
+ [x] Hall creation validates name and layout
+ [x] List and detail with locked seats
+ [x] Rename hall
+ [x] Sync adds updates and removes seats in one request
+ [x] Sync can swap two seats positions
+ [x] Pool or zone change is blocked by a reservation on a future screening and nothing is applied
+ [x] Locked seat may stay unchanged while other seats change
+ [x] Changes are allowed when reservations are cancelled or belong to past screenings
+ [x] Seat with reservation history cannot be removed or relabelled but can be disabled
+ [x] Sync validates the layout and unknown hall
+ [x] Single seat zone and pool update with the same blocking rule
+ [x] Order placement rechecks seats after an admin change
+ [x] Seat grid uniqueness is deferrable yet still enforced
+
+Home Page (Tests\Feature\Catalog\HomePage)
+ [x] Featured is newest released movie with future scheduled screening
+ [x] Cancelled screenings and archived movies do not count as playing
+ [x] Now playing is limited to twelve sorted by release desc without featured
+ [x] Upcoming premieres within ninety days ascending max three
+ [x] Movie card contains documented fields
+
+List And Retry Payment (Tests\Feature\Orders\ListAndRetryPayment)
+ [x] Actions per status with data set "oczekujące w terminie"
+ [x] Actions per status with data set "oczekujące, 14:59 od utworzenia"
+ [x] Actions per status with data set "oczekujące po terminie (przed wygaśnięciem)"
+ [x] Actions per status with data set "opłacone, seans za 3 h"
+ [x] Actions per status with data set "opłacone, seans za 60 min"
+ [x] Actions per status with data set "opłacone, seans za 59 min"
+ [x] Actions per status with data set "zrealizowane"
+ [x] Actions per status with data set "wygasłe"
+ [x] Actions per status with data set "anulowane (zwrot zlecony)"
+ [x] Actions per status with data set "spóźniona wpłata"
+ [x] Lists only own orders newest first with documented fields
+ [x] Refund status is shown and double payment refund is secondary
+ [x] Show returns own order for the payment result page
+ [x] List uses constant number of queries
+ [x] Retry abandons previous attempt and registers a new one
+ [x] Retry is refused after 15 minutes and for wrong status
+ [x] Retry foreign order returns 403
+
+Movie Endpoints (Tests\Feature\Catalog\MovieEndpoints)
+ [x] Movie card and not found message
+ [x] Upcoming screenings exclude past and cancelled and are chronological
+ [x] Movie without upcoming screenings gets information
+ [x] Screenings of missing movie return 404
+ [x] Screening list uses constant number of queries
+ [x] Search by title and genre among active movies
+
+Order State Machine (Tests\Feature\Domain\OrderStateMachine)
+ [x] Transition updates status and appends history
+ [x] Undocumented transition is rejected
+
+Order Status (Tests\Unit\Enums\OrderStatus)
+ [x] Documented transition is allowed with data set #0
+ [x] Documented transition is allowed with data set #1
+ [x] Documented transition is allowed with data set #2
+ [x] Documented transition is allowed with data set #3
+ [x] Documented transition is allowed with data set #4
+ [x] Documented transition is allowed with data set #5
+ [x] Documented transition is allowed with data set #6
+ [x] Documented transition is allowed with data set #7
+ [x] Documented transition is allowed with data set #8
+ [x] Documented transition is allowed with data set #9
+ [x] Documented transition is allowed with data set #10
+ [x] Documented transition is allowed with data set #11
+ [x] Documented transition is allowed with data set #12
+ [x] Only documented transitions exist
+ [x] Final states have no transitions
+ [x] Labels match documentation
+
+Password And Email Tokens (Tests\Feature\Account\PasswordAndEmailTokens)
+ [x] Forgot password gives same answer for known and unknown email
+ [x] Inactive account does not get reset link
+ [x] Reset sets new password revokes sessions and token is single use
+ [x] Reset validates password and confirmation
+ [x] Reset token expires
+ [x] Email verification is single use
+
+Payment Notification (Tests\Feature\Orders\PaymentNotification)
+ [x] Decision table with data set "Reg1 oczekujące, w terminie"
+ [x] Decision table with data set "Reg2 oczekujące, po terminie"
+ [x] Decision table with data set "Reg3 wygasłe, w terminie, miejsca wolne"
+ [x] Decision table with data set "Reg4 wygasłe, w terminie, miejsce zajęte"
+ [x] Decision table with data set "Reg5 wygasłe, po terminie"
+ [x] Decision table with data set "Reg6 opłacone (podwójna wpłata)"
+ [x] Decision table with data set "Reg7 anulowane przed płatnością"
+ [x] Decision table with data set "Reg8 zrealizowane"
+ [x] Decision table with data set "Reg8 spóźniona wpłata – do zwrotu"
+ [x] Decision table with data set "Reg8 anulowane (zwrot zlecony)"
+ [x] Paying an old abandoned link still pays the order and abandons other attempts
+ [x] Repeated notification is idempotent
+ [x] Non success status marks payment failed and leaves order untouched
+ [x] Notification rejected for bad signature ip session amount or missing fields
+ [x] Approval time with a timezone offset is stored as the same instant
+ [x] Properly signed notification for unknown session is rejected
+ [x] Webhook is not subject to the 60 per minute api limit
+
+Place Order (Tests\Feature\Orders\PlaceOrder)
+ [x] Places order with reservations payment and history
+ [x] Amount is computed on server and zone price change does not alter existing order
+ [x] Guest gets 401 and other roles get 403
+ [x] R1 missing screening returns 404
+ [x] R2 cancelled or started screening returns 422
+ [x] R3 seat count must be between one and ten and distinct
+ [x] R4 seats must belong to the hall and be in the online pool
+ [x] R5 taken seat returns 409 with documented message and creates nothing
+ [x] Cancelled reservations release seats for new orders
+ [x] Stale selection loses the race on the partial unique index
+ [x] Unexpected failure rolls back everything and returns 500
+ [x] Gateway failure keeps pending order and allows retry
+ [x] Validation of structure
+
+Pricing And Movies (Tests\Feature\Admin\PricingAndMovies)
+ [x] Lists zones in fixed order with initial prices
+ [x] Price change applies to new orders only
+ [x] Price validation
+ [x] Creates a movie
+ [x] Movie validation
+ [x] Lists all movies including archived with filters
+ [x] Updates a movie and restores it from the archive
+ [x] Movie without screenings is deleted and with screenings only archived
+ [x] Archived movie leaves the public offer but keeps its card
+ [x] Archiving does not touch existing orders
+
+Profile And Gdpr (Tests\Feature\Account\ProfileAndGdpr)
+ [x] Client can view and edit name
+ [x] Staff can read account but gdpr endpoints are client only
+ [x] Guest gets 401
+ [x] Json export contains personal data and order history
+ [x] Pdf export returns pdf document
+ [x] Export format is validated
+ [x] Account deletion requires password
+ [x] Account deletion deactivates immediately and anonymizes within schedule
+ [x] Deactivated staff is not anonymized
+ [x] Billing data is anonymized after the five year retention period
+
+Refund Flow (Tests\Feature\Orders\RefundFlow)
+ [x] Accepted refund request waits for notification
+ [x] Rejected requests are retried after five minutes and fail after three attempts
+ [x] Gateway exception counts as no response
+ [x] Finished refunds are not executed again
+ [x] Success notification completes refund and order and sends confirmation once
+ [x] Late payment refund order also ends as refund completed
+ [x] Double payment refund does not change order status
+ [x] Rejected notification marks refund and order failed
+ [x] Refund notification security
+ [x] Admin settles failed refund manually
+ [x] Settle requires failed status admin role and existing refund
+ [x] Admin manual refund cancels a paid order
+ [x] Admin manual refund requires paid order and admin role
+
+Registration And Login (Tests\Feature\Account\RegistrationAndLogin)
+ [x] Registration creates client with consent and logs in
+ [x] Registration validation errors are reported per field
+ [x] Invalid email format is rejected
+ [x] Login works for all roles
+ [x] Wrong credentials return generic message
+ [x] Inactive account cannot log in
+ [x] Sixth login attempt within a minute is throttled
+ [x] Logout invalidates token
+ [x] Token expires after 24 hours
+
+Schema Constraints (Tests\Feature\Database\SchemaConstraints)
+ [x] Pricing zones have initial prices
+ [x] Overlapping scheduled screenings in one hall are rejected
+ [x] Fifteen minute break is enough
+ [x] Cancelled screenings do not block schedule
+ [x] Same seat cannot have two active reservations on a screening
+ [x] Cancelled reservation releases the seat
+ [x] Reservation screening must match order screening
+ [x] Order expiry must be seventeen minutes after creation
+ [x] Status history rejects undocumented transition
+ [x] Status history is append only
+ [x] Payment amount is immutable
+ [x] Movie rating range is enforced
+ [x] Client requires gdpr consent but staff does not
+ [x] Staff may have no gdpr consent
+
+Screening Admin (Tests\Feature\Admin\ScreeningAdmin)
+ [x] Creates a screening with default end from the movie duration
+ [x] Create validation
+ [x] Overlap rule with 15 minute technical break with data set "w trakcie istniejącego"
+ [x] Overlap rule with 15 minute technical break with data set "zaczyna się 14 min po końcu"
+ [x] Overlap rule with 15 minute technical break with data set "zaczyna się dokładnie 15 min po końcu"
+ [x] Overlap rule with 15 minute technical break with data set "kończy się 14 min przed początkiem"
+ [x] Overlap rule with 15 minute technical break with data set "kończy się dokładnie 15 min przed"
+ [x] Overlap rule with 15 minute technical break with data set "ten sam czas"
+ [x] Overlap rule with 15 minute technical break with data set "obejmuje istniejący"
+ [x] Other halls and cancelled screenings do not block
+ [x] Update without reservations changes time hall and movie
+ [x] Update checks overlap but ignores the screening itself
+ [x] Update is blocked when the screening has reservations
+ [x] Cancelled reservations do not block an update
+ [x] Update rules for cancelled unknown archived and past
+ [x] List and show with counts and filters
+ [x] Cancelling without active orders needs no confirmation
+ [x] Cancelling with active orders requires confirmation and changes nothing without it
+ [x] Confirmed cancellation cancels orders orders refunds cancels tickets and notifies clients
+ [x] Cancelled screening cannot be booked and leaves the public schedule
+ [x] Interrupted cancellation is completed by the scheduled job
+ [x] Client sees the refund after an admin cancels the screening
+
+Seat Plan (Tests\Feature\Catalog\SeatPlan)
+ [x] Plan reports availability and zone price for each seat
+ [x] Plan contains documented fields and hall
+ [x] Availability is independent per screening
+ [x] Cancelled reservation frees the seat
+ [x] Price follows current zone price
+ [x] Only seats of the screening hall are listed
+ [x] Started screening is not bookable
+ [x] Missing screening returns documented message
+
+Secure Transport (Tests\Feature\Http\SecureTransport)
+ [x] Disabled by default outside production
+ [x] Enabled adds hsts over https and rejects plain http
+ [x] Trusts forwarded proto from the load balancer
+
+Staff Admin (Tests\Feature\Admin\StaffAdmin)
+ [x] Creates entry staff and admin accounts that can log in
+ [x] Validation is the same as for registration and clients cannot be created here
+ [x] Lists only staff with filters
+ [x] Deactivation revokes tokens and blocks login
+ [x] Deactivation guards
+ [x] The last active administrator cannot be deactivated
+
+Ticket Issuing And Delivery (Tests\Feature\Tickets\TicketIssuingAndDelivery)
+ [x] Paid signal issues tickets and emails pdf with summary
+ [x] Signal is idempotent
+ [x] Only paid orders get tickets
+ [x] Reconciliation issues missing tickets only for screenings that are not over
+ [x] Webhook to tickets without any manual step
+ [x] Ticket codes have enough entropy and normalize manual input
+ [x] Failed deliveries are retried after 1 5 and 15 minutes then fail but tickets stay active
+ [x] Delivery succeeds on a retry
+ [x] Deliveries to deactivated or anonymized accounts fail immediately without retries
+ [x] Unknown delivery is ignored
+
+Ticket Lifecycle (Tests\Feature\Tickets\TicketLifecycle)
+ [x] Active tickets expire when the screening ends
+ [x] Maintenance is scheduled every minute
+ [x] Cancelling a paid order cancels its active tickets
+ [x] Cancelling the screening cancels tickets of paid orders
+ [x] Full journey from payment to entry
+ [x] Cancelled tickets are refused at the gate
+
+Ticket List And Pdf (Tests\Feature\Tickets\TicketListAndPdf)
+ [x] Active tickets are sorted by screening start and exclude finished screenings
+ [x] Ticket contains documented fields
+ [x] History contains used expired cancelled and finished tickets newest first
+ [x] Active scope requires a paid order
+ [x] List validation pagination and access
+ [x] Guest gets 401
+ [x] List uses constant number of queries
+ [x] Client downloads pdf of own order
+ [x] Pdf marks tickets that are no longer valid
+ [x] Pdf access rules
+ [x] Client can resend the email and it creates a new delivery
+ [x] Resend actually sends another email
+ [x] Resend rules
+
