@@ -58,6 +58,12 @@
       >
         {{ (submitting() ? 'auth.submitting' : 'auth.submit') | t }}
       </button>
+
+      <a routerLink="/forgot-password" class="link text-sm text-center">{{ 'auth.forgotLink' | t }}</a>
+      <p class="text-sm text-neutral-400 text-center">
+        {{ 'auth.noAccount' | t }}
+        <a routerLink="/register" [queryParams]="{ returnUrl: returnUrl }" class="link">{{ 'auth.registerLink' | t }}</a>
+      </p>
     </form>
   </hlm-card>
 </div>

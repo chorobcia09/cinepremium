@@ -10,6 +10,31 @@ import { authGuard, guestGuard, roleGuard } from './guards/auth.guard';
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
+  {
+    path: 'register',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/register/register').then((m) => m.Register),
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  // linki z e-maili (docs/api/frontend-contract.md): /reset-password?token=…, /verify-email?token=…
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./pages/reset-password/reset-password').then((m) => m.ResetPassword),
+  },
+  {
+    path: 'verify-email',
+    loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmail),
+  },
+  {
+    path: 'account',
+    canActivate: [roleGuard('client')],
+    loadComponent: () => import('./pages/account/account').then((m) => m.Account),
+  },
+  { path: 'terms', data: { kind: 'terms' }, loadComponent: () => import('./pages/legal/legal-page').then((m) => m.LegalPage) },
+  { path: 'privacy', data: { kind: 'privacy' }, loadComponent: () => import('./pages/legal/legal-page').then((m) => m.LegalPage) },
   { path: 'movie/:id', loadComponent: () => import('./pages/movie-details/movie-details').then((m) => m.MovieDetails) },
   {
     path: 'show/:id', // plan sali seansu (screeningId), podgląd dla gości (FR-SEAT-06)

@@ -9,7 +9,7 @@ type Dict = { [key: string]: string | Dict };
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-  private readonly dict: Dict = pl as Dict;
+  private readonly dict = pl as unknown as Dict;
 
   t(key: string, params?: Record<string, string | number>): string {
     let node: string | Dict | undefined = this.dict;

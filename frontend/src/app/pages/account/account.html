@@ -1,0 +1,83 @@
+<div class="min-h-screen bg-accent-foreground text-white px-4 sm:px-7 lg:px-30 py-10">
+  <div class="mx-auto max-w-3xl flex flex-col gap-8">
+    <h1 class="text-3xl font-black">{{ 'account.title' | t }}</h1>
+
+    <section class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 flex flex-col gap-4" aria-labelledby="acc-profile">
+      <h2 id="acc-profile" class="text-lg font-bold">{{ 'account.profile' | t }}</h2>
+
+      @if (auth.user(); as user) {
+        <p class="text-sm text-neutral-300">
+          {{ 'account.email' | t }}: <span class="font-semibold text-white">{{ user.email }}</span>
+          <span class="ml-2 rounded-md px-2 py-0.5 text-xs font-bold"
+                [class]="user.emailVerified ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'">
+            {{ (user.emailVerified ? 'account.emailVerified' : 'account.emailNotVerified') | t }}
+          </span>
+        </p>
+      }
+
+      <form [formGroup]="profile" (ngSubmit)="saveProfile()" class="grid grid-cols-1 sm:grid-cols-2 gap-4" novalidate>
+        <div class="flex flex-col gap-1.5">
+          <label for="acc-first" class="form-label">{{ 'account.firstName' | t }}</label>
+          <input id="acc-first" class="form-input" formControlName="firstName" autocomplete="given-name"
+                 [attr.aria-invalid]="profileError('firstName') ? true : null"
+                 [attr.aria-describedby]="profileError('firstName') ? 'acc-first-err' : null" />
+          @if (profileError('firstName'); as msg) { <p id="acc-first-err" class="form-error">{{ msg }}</p> }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="acc-last" class="form-label">{{ 'account.lastName' | t }}</label>
+          <input id="acc-last" class="form-input" formControlName="lastName" autocomplete="family-name"
+                 [attr.aria-invalid]="profileError('lastName') ? true : null"
+                 [attr.aria-describedby]="profileError('lastName') ? 'acc-last-err' : null" />
+          @if (profileError('lastName'); as msg) { <p id="acc-last-err" class="form-error">{{ msg }}</p> }
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit" class="btn-primary" [disabled]="profileSaving() || profile.pristine">
+            {{ (profileSaving() ? 'account.saving' : 'account.save') | t }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 flex flex-col gap-4" aria-labelledby="acc-export">
+      <h2 id="acc-export" class="text-lg font-bold">{{ 'account.exportTitle' | t }}</h2>
+      <p class="text-sm text-neutral-300">{{ 'account.exportText' | t }}</p>
+      <div class="flex flex-wrap gap-3">
+        <button type="button" class="btn-secondary" (click)="exportData('json')" [disabled]="exporting() !== null">
+          {{ (exporting() === 'json' ? 'account.exporting' : 'account.exportJson') | t }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="exportData('pdf')" [disabled]="exporting() !== null">
+          {{ (exporting() === 'pdf' ? 'account.exporting' : 'account.exportPdf') | t }}
+        </button>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-red-900/60 bg-red-950/20 p-6 flex flex-col gap-4" aria-labelledby="acc-delete">
+      <h2 id="acc-delete" class="text-lg font-bold text-red-300">{{ 'account.deleteTitle' | t }}</h2>
+      <p class="text-sm text-neutral-300">{{ 'account.deleteText' | t }}</p>
+      <form [formGroup]="remove" (ngSubmit)="deleteAccount()" class="flex flex-col gap-4 max-w-md" novalidate>
+        <div class="flex flex-col gap-1.5">
+          <label for="acc-del-pass" class="form-label">{{ 'account.deletePassword' | t }}</label>
+          <input id="acc-del-pass" type="password" class="form-input" formControlName="password" autocomplete="current-password"
+                 [attr.aria-invalid]="removeError('password') ? true : null"
+                 [attr.aria-describedby]="removeError('password') ? 'acc-del-pass-err' : null" />
+          @if (removeError('password'); as msg) { <p id="acc-del-pass-err" class="form-error">{{ msg }}</p> }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-start gap-3">
+            <input id="acc-del-confirm" type="checkbox" formControlName="confirm" class="accent-red-500 w-5 h-5 mt-0.5 shrink-0"
+                   [attr.aria-invalid]="removeError('confirm') ? true : null"
+                   [attr.aria-describedby]="removeError('confirm') ? 'acc-del-confirm-err' : null" />
+            <label for="acc-del-confirm" class="text-sm text-neutral-300">{{ 'account.deleteConfirm' | t }}</label>
+          </div>
+          @if (removeError('confirm'); as msg) { <p id="acc-del-confirm-err" class="form-error">{{ msg }}</p> }
+        </div>
+        @if (removeMessage()) {
+          <p class="text-sm text-red-400 bg-red-500/10 p-3 rounded-lg" role="alert">{{ removeMessage() }}</p>
+        }
+        <button type="submit" class="btn-primary self-start" [disabled]="removing()">
+          {{ (removing() ? 'account.deleting' : 'account.deleteButton') | t }}
+        </button>
+      </form>
+    </section>
+  </div>
+</div>

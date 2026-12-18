@@ -130,3 +130,31 @@
 .skip-link:focus {
   top: 1rem;
 }
+
+/* Formularze (konto, logowanie, panel) */
+@layer components {
+  .form-card {
+    @apply w-full max-w-md rounded-2xl border border-neutral-900 bg-[#1c1414] p-6 text-white shadow-2xl sm:p-8;
+  }
+  .form-label {
+    @apply text-xs font-semibold uppercase text-neutral-300;
+  }
+  .form-input {
+    @apply min-h-11 rounded-xl border border-neutral-700 bg-[#130d0d] p-3 text-sm text-white transition-colors focus:border-red-500 focus:outline-none;
+  }
+  .form-input[aria-invalid='true'] {
+    @apply border-red-500;
+  }
+  .form-error {
+    @apply text-xs text-red-400;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .link {
+    @apply text-red-400 underline underline-offset-2 hover:text-red-300;
+  }
+}

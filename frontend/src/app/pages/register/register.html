@@ -1,0 +1,85 @@
+<div class="min-h-screen w-full bg-[#140e0e] flex items-center justify-center p-4">
+  <section class="form-card" aria-labelledby="register-title">
+    <h1 id="register-title" class="text-2xl font-bold text-center mb-6">{{ 'register.title' | t }}</h1>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4" novalidate>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="reg-first" class="form-label">{{ 'register.firstName' | t }}</label>
+          <input id="reg-first" class="form-input" formControlName="firstName" autocomplete="given-name"
+                 (input)="clearServerError('firstName')"
+                 [attr.aria-invalid]="error('firstName') ? true : null"
+                 [attr.aria-describedby]="error('firstName') ? 'reg-first-err' : null" />
+          @if (error('firstName'); as msg) { <p id="reg-first-err" class="form-error">{{ msg }}</p> }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="reg-last" class="form-label">{{ 'register.lastName' | t }}</label>
+          <input id="reg-last" class="form-input" formControlName="lastName" autocomplete="family-name"
+                 (input)="clearServerError('lastName')"
+                 [attr.aria-invalid]="error('lastName') ? true : null"
+                 [attr.aria-describedby]="error('lastName') ? 'reg-last-err' : null" />
+          @if (error('lastName'); as msg) { <p id="reg-last-err" class="form-error">{{ msg }}</p> }
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="reg-email" class="form-label">{{ 'register.email' | t }}</label>
+        <input id="reg-email" type="email" class="form-input" formControlName="email" autocomplete="email"
+               (input)="clearServerError('email')"
+               [attr.aria-invalid]="error('email') ? true : null"
+               [attr.aria-describedby]="error('email') ? 'reg-email-err' : null" />
+        @if (error('email'); as msg) { <p id="reg-email-err" class="form-error">{{ msg }}</p> }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="reg-pass" class="form-label">{{ 'register.password' | t }}</label>
+        <input id="reg-pass" type="password" class="form-input" formControlName="password" autocomplete="new-password"
+               (input)="clearServerError('password')"
+               [attr.aria-invalid]="error('password') ? true : null"
+               [attr.aria-describedby]="error('password') ? 'reg-pass-err' : 'reg-pass-hint'" />
+        @if (error('password'); as msg) {
+          <p id="reg-pass-err" class="form-error">{{ msg }}</p>
+        } @else {
+          <p id="reg-pass-hint" class="text-xs text-neutral-400">{{ 'register.passwordHint' | t }}</p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="reg-pass2" class="form-label">{{ 'register.passwordConfirmation' | t }}</label>
+        <input id="reg-pass2" type="password" class="form-input" formControlName="passwordConfirmation" autocomplete="new-password"
+               (input)="clearServerError('passwordConfirmation')"
+               [attr.aria-invalid]="error('passwordConfirmation') ? true : null"
+               [attr.aria-describedby]="error('passwordConfirmation') ? 'reg-pass2-err' : null" />
+        @if (error('passwordConfirmation'); as msg) { <p id="reg-pass2-err" class="form-error">{{ msg }}</p> }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-start gap-3">
+          <input id="reg-terms" type="checkbox" formControlName="acceptTerms" class="accent-red-500 w-5 h-5 mt-0.5 shrink-0"
+                 (change)="clearServerError('acceptTerms')"
+                 [attr.aria-invalid]="error('acceptTerms') ? true : null"
+                 [attr.aria-describedby]="error('acceptTerms') ? 'reg-terms-err' : null" />
+          <label for="reg-terms" class="text-sm text-neutral-300">
+            {{ 'register.acceptPrefix' | t }}
+            <a routerLink="/terms" target="_blank" class="link">{{ 'register.terms' | t }}</a>
+            {{ 'register.and' | t }}
+            <a routerLink="/privacy" target="_blank" class="link">{{ 'register.privacy' | t }}</a>.
+          </label>
+        </div>
+        @if (error('acceptTerms'); as msg) { <p id="reg-terms-err" class="form-error">{{ msg }}</p> }
+      </div>
+
+      @if (errorMessage()) {
+        <p class="text-sm font-semibold text-red-400 bg-red-500/10 p-3 rounded-lg" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <button type="submit" class="btn-primary mt-2" [disabled]="submitting()">
+        {{ (submitting() ? 'register.submitting' : 'register.submit') | t }}
+      </button>
+
+      <p class="text-sm text-neutral-400 text-center">
+        {{ 'auth.haveAccount' | t }} <a routerLink="/login" class="link">{{ 'auth.loginLink' | t }}</a>
+      </p>
+    </form>
+  </section>
+</div>
