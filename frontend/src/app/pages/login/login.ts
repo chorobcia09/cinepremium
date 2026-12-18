@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -11,7 +11,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, HlmCardImports, HlmButtonImports, TPipe],
+  imports: [FormsModule, RouterLink, HlmCardImports, HlmButtonImports, TPipe],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -26,6 +26,7 @@ export class Login {
   errorMessage = signal('');
   fieldErrors = signal<Record<string, string>>({});
   submitting = signal(false);
+  readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? undefined;
 
   async onSubmit() {
     if (this.submitting()) return;

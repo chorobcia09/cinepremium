@@ -27,7 +27,8 @@ export class Header {
     { initialValue: this.router.url },
   );
 
-  isLoginRoute = computed(() => this.currentUrl().startsWith('/login'));
+  /** Ekrany logowania i konta mają własny układ, bez nagłówka. */
+  isLoginRoute = computed(() => ['/login', '/register', '/forgot-password', '/reset-password'].some((p) => this.currentUrl().startsWith(p)));
   logoLink = computed(() => this.authService.homeUrl());
 
   /** FR-AUTH-09: sesja unieważniona i komunikat „Pomyślnie wylogowano”. */

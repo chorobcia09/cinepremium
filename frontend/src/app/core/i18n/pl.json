@@ -9,7 +9,9 @@
     "myTickets": "Moje bilety",
     "scanner": "Skaner biletów",
     "adminPanel": "Panel administratora",
-    "mainNav": "Nawigacja główna"
+    "mainNav": "Nawigacja główna",
+    "account": "Moje konto",
+    "register": "Załóż konto"
   },
   "auth": {
     "loginTitle": "Zaloguj się do kina",
@@ -20,7 +22,12 @@
     "submitting": "Logowanie…",
     "loggedOut": "Pomyślnie wylogowano",
     "sessionExpired": "Sesja wygasła. Zaloguj się ponownie.",
-    "fallbackError": "Nie udało się zalogować. Spróbuj ponownie."
+    "fallbackError": "Nie udało się zalogować. Spróbuj ponownie.",
+    "noAccount": "Nie masz konta?",
+    "registerLink": "Zarejestruj się",
+    "forgotLink": "Nie pamiętasz hasła?",
+    "haveAccount": "Masz już konto?",
+    "loginLink": "Zaloguj się"
   },
   "errors": {
     "network": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
@@ -45,5 +52,101 @@
   "admin": {
     "title": "Panel administratora",
     "placeholder": "Panel administratora powstanie w etapie 6."
+  },
+  "form": {
+    "required": "To pole jest wymagane.",
+    "maxLength": "Maksymalnie {n} znaków.",
+    "email": "Podaj poprawny adres e-mail.",
+    "passwordMin": "Hasło musi mieć co najmniej 8 znaków.",
+    "passwordMax": "Hasło może mieć najwyżej 72 znaki.",
+    "passwordMismatch": "Hasła muszą być takie same.",
+    "acceptTerms": "Aby założyć konto, zaakceptuj Regulamin i Politykę prywatności."
+  },
+  "register": {
+    "title": "Załóż konto",
+    "firstName": "Imię",
+    "lastName": "Nazwisko",
+    "email": "E-mail",
+    "password": "Hasło",
+    "passwordHint": "Co najmniej 8 znaków.",
+    "passwordConfirmation": "Powtórz hasło",
+    "acceptPrefix": "Akceptuję",
+    "terms": "Regulamin",
+    "and": "oraz",
+    "privacy": "Politykę prywatności",
+    "submit": "Załóż konto",
+    "submitting": "Zakładanie konta…",
+    "success": "Konto zostało utworzone. Wysłaliśmy e-mail z linkiem do potwierdzenia adresu.",
+    "fallbackError": "Nie udało się założyć konta. Spróbuj ponownie."
+  },
+  "forgot": {
+    "title": "Nie pamiętasz hasła?",
+    "intro": "Podaj adres e-mail konta. Wyślemy link do ustawienia nowego hasła.",
+    "submit": "Wyślij link",
+    "submitting": "Wysyłanie…",
+    "backToLogin": "Wróć do logowania"
+  },
+  "reset": {
+    "title": "Ustaw nowe hasło",
+    "password": "Nowe hasło",
+    "passwordConfirmation": "Powtórz nowe hasło",
+    "submit": "Zmień hasło",
+    "submitting": "Zapisywanie…",
+    "missingToken": "Link jest niepełny. Otwórz go jeszcze raz z wiadomości e-mail albo poproś o nowy.",
+    "newLink": "Poproś o nowy link",
+    "goToLogin": "Przejdź do logowania"
+  },
+  "verify": {
+    "title": "Potwierdzenie adresu e-mail",
+    "checking": "Potwierdzamy adres…",
+    "missingToken": "Link jest niepełny. Otwórz go jeszcze raz z wiadomości e-mail.",
+    "fallbackError": "Nie udało się potwierdzić adresu."
+  },
+  "account": {
+    "title": "Moje konto",
+    "profile": "Dane konta",
+    "firstName": "Imię",
+    "lastName": "Nazwisko",
+    "email": "E-mail",
+    "emailVerified": "potwierdzony",
+    "emailNotVerified": "niepotwierdzony",
+    "save": "Zapisz zmiany",
+    "saving": "Zapisywanie…",
+    "saved": "Zapisano dane konta.",
+    "exportTitle": "Pobierz swoje dane",
+    "exportText": "Plik zawiera wszystkie Twoje dane osobowe i historię zamówień (RODO).",
+    "exportJson": "Pobierz JSON",
+    "exportPdf": "Pobierz PDF",
+    "exporting": "Przygotowywanie pliku…",
+    "exportError": "Nie udało się pobrać danych.",
+    "deleteTitle": "Usuń konto",
+    "deleteText": "Konto zostanie od razu wyłączone, a Twoje imię, nazwisko i e-mail nieodwracalnie zanonimizowane w ciągu 24 godzin. Historia rozliczeń zostaje w formie anonimowej.",
+    "deletePassword": "Potwierdź hasłem",
+    "deleteConfirm": "Rozumiem, że tej operacji nie da się cofnąć.",
+    "deleteButton": "Usuń konto na zawsze",
+    "deleting": "Usuwanie…",
+    "deleted": "Konto zostało usunięte.",
+    "deleteError": "Nie udało się usunąć konta."
+  },
+  "legal": {
+    "termsTitle": "Regulamin",
+    "privacyTitle": "Polityka prywatności",
+    "draft": "Projekt dokumentu na potrzeby wersji demonstracyjnej systemu. Ostateczną treść przygotowuje właściciel kina.",
+    "terms": [
+      "Serwis CinePremium umożliwia zakup biletów na seanse w kinie przez internet. Do złożenia zamówienia potrzebne jest konto.",
+      "W jednym zamówieniu można kupić od 1 do 10 miejsc na jeden seans. Cena wynika z cennika strefy miejsca (Normalny, Premium, VIP) w chwili zakupu.",
+      "Na opłacenie zamówienia przez Przelewy24 jest 15 minut od jego utworzenia. Po tym czasie miejsca wracają do sprzedaży, a wpłata zatwierdzona po terminie jest zwracana w całości.",
+      "Opłacone zamówienie można anulować najpóźniej 60 minut przed seansem, jeśli żaden bilet nie został wykorzystany. Pieniądze wracają tą samą drogą przez Przelewy24.",
+      "Bilet PDF z kodem QR wysyłamy e-mailem po opłaceniu. Każdy bilet uprawnia do jednorazowego wejścia na wskazany seans.",
+      "Gdy kino odwoła seans, wszystkie zamówienia na niego są anulowane, a wpłaty zwracane automatycznie."
+    ],
+    "privacy": [
+      "Administratorem danych jest właściciel kina CinePremium. Przetwarzamy tylko imię, nazwisko, adres e-mail i skrót hasła (hasła nigdy nie zapisujemy jawnie).",
+      "Dane kart i rachunków obsługuje wyłącznie operator płatności Przelewy24. Nie trafiają one do kina.",
+      "Statystyki ruchu w serwisie są anonimowe i nie pozwalają Cię zidentyfikować.",
+      "Doradca filmowy AI korzysta z zewnętrznego modelu językowego. Do modelu trafia tylko treść rozmowy, bez danych Twojego konta, a historia czatu jest usuwana najpóźniej po 24 godzinach.",
+      "W „Moim koncie” możesz w każdej chwili pobrać kopię swoich danych (JSON lub PDF) albo usunąć konto. Po usunięciu dane osobowe są anonimizowane w ciągu 24 godzin.",
+      "Dane rozliczeniowe przechowujemy 5 lat, a potem automatycznie je anonimizujemy."
+    ]
   }
 }

@@ -23,6 +23,11 @@ export function analyticsSession(): string {
 /** Żądania, przy których 401 to zwykła odpowiedź formularza, a nie wygasła sesja. */
 const AUTH_FORM_PATHS = ['/auth/login', '/auth/register', '/auth/reset-password', '/auth/forgot-password'];
 
+/** 401 z formularza (złe dane logowania, złe hasło przy usuwaniu konta) zamiast wygasłej sesji. */
+function isFormUnauthorized(method: string, path: string): boolean {
+  return AUTH_FORM_PATHS.includes(path) || (method === 'DELETE' && path === '/me');
+}
+
 /**
  * Do żądań do naszego API dodaje token Bearer i identyfikator sesji analitycznej, liczy trwające żądania
  * (wskaźnik ładowania) i obsługuje błędy wspólne dla całej aplikacji:
@@ -52,7 +57,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   return next(request).pipe(
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse && !silent) {
-        if (err.status === 401 && token && !AUTH_FORM_PATHS.includes(path)) {
+        if (err.status === 401 && token && !isFormUnauthorized(req.method, path)) {
           auth.clearSession();
           notify.show(i18n.t('auth.sessionExpired'));
           const returnUrl = router.url.startsWith('/login') ? undefined : router.url;
