@@ -6,6 +6,8 @@ import { TPipe } from '../../core/i18n/t.pipe';
 export const ADMIN_SECTIONS = [
   { path: 'halls', key: 'admin.nav.halls' },
   { path: 'pricing', key: 'admin.nav.pricing' },
+  { path: 'movies', key: 'admin.nav.movies' },
+  { path: 'screenings', key: 'admin.nav.screenings' },
 ];
 
 @Component({

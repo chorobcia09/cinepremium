@@ -37,5 +37,7 @@ export function fieldError(
     return name.toLowerCase().includes('password') ? i18n.t('form.passwordMax') : i18n.t('form.maxLength', { n: e['maxlength'].requiredLength });
   }
   if (e['mismatch']) return i18n.t('form.passwordMismatch');
+  if (e['min'] || e['max']) return i18n.t('form.outOfRange');
+  if (e['pattern']) return i18n.t(name.endsWith('Url') ? 'form.url' : 'form.invalid');
   return i18n.t('form.required');
 }
