@@ -148,7 +148,7 @@ Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven 
 
 **Weryfikacja:** 318 testów w obu kolejnościach (m.in. format SSE, repertuar z wszystkimi wykluczeniami, walidacja rekomendacji, awarie przed i w trakcie strumienia, blokada, limity, 24 h, maskowanie danych, brak danych konta w zapytaniu, pytania pomocnicze i odmowy), oraz przebieg na żywo przez prawdziwy serwer HTTP (fragmenty co ok. 60 ms, rekomendacje, 429 przy 21. wiadomości).
 
-## Faza 8 – analityka i KPI (proces 7.0)
+## Faza 8 – analityka i KPI (proces 7.0) · commit 4f6c604
 **Zrobione:** `AnalyticsService`, `BoxOfficeReportService`, listener `RecordAnalyticsEvents` (rejestracja F40, start zakupu F22, opłacenie F42, otwarcie i kliknięcie AI F17), `POST /analytics/events` (wizyta F41), `GET|PUT /admin/box-office-reports`, `GET /admin/kpi`.
 
 **Decyzje i odstępstwa:**
