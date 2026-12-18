@@ -39,8 +39,9 @@ class ConcurrentScreeningTest extends TestCase
         $hall = Hall::factory()->create();
         $base = CarbonImmutable::now()->addDays(30)->startOfHour();
 
-        // początki co 10 minut: wszystkie seanse (120 min + 15 min przerwy) wzajemnie się nakładają
-        $arguments = array_map(fn (int $i) => [(string) $movie->id, (string) $hall->id, $base->addMinutes(10 * $i)->toIso8601String()], range(0, $count - 1));
+        // początki rozłożone w obrębie 100 minut (niezależnie od liczby procesów): seanse trwają 120 min + 15 min przerwy,
+        // więc każde dwa wzajemnie się nakładają i przejść może tylko jeden
+        $arguments = array_map(fn (int $i) => [(string) $movie->id, (string) $hall->id, $base->addSeconds(intdiv(6000 * $i, $count))->toIso8601String()], range(0, $count - 1));
         $results = $this->runInParallel('concurrent_screening.php', $arguments);
 
         $winners = array_filter($results, fn ($r) => $r['ok']);

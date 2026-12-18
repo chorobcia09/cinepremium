@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Admin\AdminPricingController;
 use App\Http\Controllers\Api\Admin\AdminScreeningController;
 use App\Http\Controllers\Api\Admin\AdminStaffController;
 use App\Http\Controllers\Api\Admin\AdminTicketDeliveryController;
+use App\Http\Controllers\Api\AdvisorController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\EntryController;
@@ -49,6 +50,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me/export', [AccountController::class, 'export']);     // FR-AUTH-13
         Route::delete('/me', [AccountController::class, 'destroy']);        // FR-AUTH-14
     });
+});
+
+// 3.0 Doradca filmowy AI – publiczny (goście i klienci); limit 20 wiadomości na minutę na rozmowę (NFR-BEZ-10)
+Route::prefix('advisor/sessions')->group(function () {
+    $id = '[a-f0-9]{40}';
+    Route::post('/', [AdvisorController::class, 'open'])->middleware('throttle:advisor-session');
+    Route::get('/{sessionId}', [AdvisorController::class, 'show'])->where('sessionId', $id);
+    Route::delete('/{sessionId}', [AdvisorController::class, 'reset'])->where('sessionId', $id);
+    Route::post('/{sessionId}/messages', [AdvisorController::class, 'message'])->where('sessionId', $id)->middleware('throttle:advisor');
+    Route::post('/{sessionId}/clicks', [AdvisorController::class, 'click'])->where('sessionId', $id);
 });
 
 // 4.0 Rezerwacja i zamówienia – tylko Klient (5.3)

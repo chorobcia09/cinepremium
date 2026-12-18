@@ -12,7 +12,7 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 | 4 | 4.0 Rezerwacje i 5.0 Płatności | ✅ | `8eb6f2d` |
 | 5 | 6.0 Bilety PDF i kontrola QR | ✅ | `fa5055f` |
 | 6 | Panel administratora | ✅ | `114cf42` |
-| 7 | 3.0 Doradca AI | ⏳ | |
+| 7 | 3.0 Doradca AI | ✅ | (ten commit) |
 | 8 | 7.0 Analityka i KPI | ⏳ | |
 | 9 | OpenAPI i domknięcie | ⏳ | |
 
@@ -124,3 +124,26 @@ Gałąź robocza: `feature/backend-rebuild`. Każda faza ma osobny commit.
 **Weryfikacja zgodności `docs/spec` z PDF (na prośbę użytkownika):** identyfikatory FR/NFR/CB/Z/R/K/PSPEC pokryte w 100% (maszynowo). Diagramy ERD, stanów, architektury i DFD 5.0 oraz tablice decyzyjne 4.1/4.3/5.2/6.0 porównane wizualnie z renderami stron, zgodne. Pliki są skrócone względem PDF, co opisuje sekcja „Wierność względem PDF” w `00-index.md`. Niesprawdzone wizualnie: DFD poziomu 0 i 1 oraz 4.0.
 
 **Weryfikacja:** 291 testów (w tym cały dostęp do 25 endpointów admina dla gościa, klienta, biletera i dezaktywowanego admina, granice kolizji 14/15 min, blokady przy rezerwacjach, zamiana miejsc, wyścig admin–klient, odwołanie seansu z mailami i zwrotami), losowa kolejność, test równoległego zapisu kolidujących seansów na 8 procesach (dokładnie 1 sukces), przebieg na żywo.
+
+## Środowisko: zmiana bazy w `.env` (18.12.2026)
+Przed fazą 7 użytkownik przełączył `backend/.env` na chmurową bazę Aiven PostgreSQL. Testy (`RefreshDatabase`, `TRUNCATE`) kasują tabele, więc nie mogą na niej działać. **Zabezpieczenia:** `phpunit.xml` wymusza `DB_HOST=127.0.0.1`, a `tests/TestCase.php` (hook `setUpTraits`, przed `RefreshDatabase`) odmawia startu na hoście spoza tego komputera albo na bazie, której nazwa nie kończy się na `_test`. Dane logowania do lokalnej bazy testowej są w `backend/.env.testing` (poza repozytorium; PHPUnit ustawia `APP_ENV=testing`, więc Laravel czyta ten plik zamiast `.env`). Komendy `migrate:fresh` i seedery nadal biorą bazę z `.env`, czyli z chmury.
+
+## Faza 7 – doradca filmowy AI
+**Zrobione:** `AdvisorService` (otwarcie, historia, reset, kliknięcie, odpowiedź), `RepertoireProvider`, `ConversationStore`, `AdvisorReply` (strumień zdarzeń), `PiiScrubber`, stała instrukcja `AdvisorPrompt`, adapter `LlmClient` z `FakeLlmClient`, 5 endpointów `/advisor/sessions/*`, limity (20 wiadomości/min na rozmowę, 10 otwarć/min z adresu), zdarzenia `AdvisorChatOpened` i `AdvisorRecommendationClicked`.
+
+**Decyzje i odstępstwa (poza tym, co wprost mówi dokumentacja):**
+- **Adapter** zwraca fragmenty (`LlmChunk`): tekst albo rekomendacja (`screeningId` + uzasadnienie). Interpretacja formatu dostawcy (np. wywołanie narzędzia) należy do adaptera. Serwis sprawdza rekomendacje z repertuarem użytym w zapytaniu (FR-AI-03): pomija nieistniejące, odwołane, powtórzone i ponad limit 3, a tytuł, salę i godzinę bierze z bazy, nie od modelu.
+- **Awaria dostawcy (NFR-NIE-07):** serwis pobiera pierwszy fragment, zanim zacznie odpowiedź. Błąd lub pusta odpowiedź daje zwykłe `503` z `fallback` (wyszukiwarka repertuaru), a awaria w trakcie strumienia kończy go zdarzeniem `error`. Wiadomość i odpowiedź zapisujemy w historii dopiero po udanym zakończeniu, więc ponowienie nie dubluje wpisów (PSPEC mówi o dopisaniu wiadomości przed wywołaniem, ale przy awarii zostawiałoby to wiadomość bez odpowiedzi).
+- **Historia (Z9, NFR-DAN-04):** w pamięci podręcznej (nie w bazie), bezwzględnie 24 h od otwarcia rozmowy (aktywność nie przedłuża), najwyżej 30 ostatnich wiadomości, modelowi trafia 20 ostatnich. Identyfikator rozmowy to 40 losowych znaków szesnastkowych.
+- **Prywatność:** serwis nie zna użytkownika, więc dane konta nie mogą trafić do dostawcy. Z treści wiadomości maskujemy adresy e-mail i ciągi co najmniej 9 cyfr (telefon, PESEL, karta) przed zapisem i wysłaniem (rozszerzenie: dokumentacja mówi o danych konta, a tekst wolny to dodatkowa warstwa). Adaptery nie mogą logować treści zapytań i odpowiedzi.
+- **Separacja instrukcji (NFR-BEZ-10):** instrukcja systemowa jest stałą, a tekst z czatu trafia wyłącznie jako wiadomości użytkownika. Test sprawdza, że próba „zignoruj instrukcje” nie zmienia instrukcji.
+- **Repertuar dla modelu (F15):** aktywne, już wyświetlane filmy z Zaplanowanymi seansami w najbliższych 7 dniach i **z wolnymi miejscami w puli online** (doradca nie poleca wyprzedanych seansów). Najwyżej 25 filmów po 6 seansów, cache 60 s, stała liczba zapytań. Oprócz pól z słownika (tytuł, gatunek, czas, seanse z salą i godziną) przekazujemy ocenę, opis (200 znaków) i liczbę wolnych miejsc, bo poprawiają uzasadnienia. Jest to superset słownika, bez danych osobowych.
+- **Blokada rozmowy:** jedna wiadomość naraz (`409` przy drugiej). Blokada zwalnia się po końcu strumienia, także przy awarii i rozłączeniu klienta.
+- **Limit wiadomości** jest liczony na rozmowę (NFR-BEZ-10). Żeby nie dało się go ominąć zakładaniem sesji, otwieranie rozmów ma osobny limit 10/min z adresu, a obowiązuje też ogólny limit 60/min.
+- **Zdarzenia analityczne:** otwarcie czatu i kliknięcie rekomendacji są emitowane teraz (F17), zapis do KPI dojdzie w fazie 8. Kliknięcie liczy się tylko dla rekomendacji z tej rozmowy, żeby nie zawyżać skuteczności doradcy.
+- **Fake dostawcy:** reguły słów kluczowych (gatunek, towarzystwo, pora dnia, odmowa tematów spoza kina, pytania pomocnicze raz na rozmowę). Prawdziwy model (np. Claude przez narzędzie rekomendacji) dojdzie w fazie 9 bez zmian w serwisach.
+- Obciążenie 40 równoległych rozmów (NFR-WYD-07) wymaga prawdziwego dostawcy, więc zostaje do testu obciążeniowego w fazie 9. Narzut samego backendu: pierwszy fragment w ok. 0,7 s na zimnym serwerze lokalnym.
+
+**Błąd znaleziony testami (faza 6) i naprawiony:** przy równoległym zapisie kolidujących seansów jednej sali PostgreSQL potrafił wykryć zakleszczenie przy sprawdzaniu ograniczenia `EXCLUDE` (SQLSTATE 40P01), a admin dostawał 500 zamiast 422. Zapisy seansów jednej sali są teraz szeregowane blokadą wiersza sali (w stałej kolejności), a transakcja ponawia się przy zakleszczeniu. Test powtórzony 50 razy (do 16 procesów), bez porażek.
+
+**Weryfikacja:** 318 testów w obu kolejnościach (m.in. format SSE, repertuar z wszystkimi wykluczeniami, walidacja rekomendacji, awarie przed i w trakcie strumienia, blokada, limity, 24 h, maskowanie danych, brak danych konta w zapytaniu, pytania pomocnicze i odmowy), oraz przebieg na żywo przez prawdziwy serwer HTTP (fragmenty co ok. 60 ms, rekomendacje, 429 przy 21. wiadomości).

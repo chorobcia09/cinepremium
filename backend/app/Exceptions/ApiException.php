@@ -18,6 +18,8 @@ class ApiException extends RuntimeException
         public readonly int $status,
         string $message,
         public readonly array $errors = [],
+        /** @var array<string, mixed> dodatkowe pola odpowiedzi poza `message` i `errors` */
+        public readonly array $extra = [],
     ) {
         parent::__construct($message);
     }
@@ -44,7 +46,7 @@ class ApiException extends RuntimeException
         return new self(422, $message, $errors);
     }
 
-    /** @return array{message: string, errors?: array<string, list<string>>} */
+    /** @return array<string, mixed> */
     public function toPayload(): array
     {
         $payload = ['message' => $this->getMessage()];
@@ -52,6 +54,6 @@ class ApiException extends RuntimeException
             $payload['errors'] = $this->errors;
         }
 
-        return $payload;
+        return $payload + $this->extra;
     }
 }

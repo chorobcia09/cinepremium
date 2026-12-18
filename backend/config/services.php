@@ -63,6 +63,8 @@ return [
         'driver' => env('LLM_DRIVER', 'fake'),
         'api_key' => env('LLM_API_KEY'),
         'model' => env('LLM_MODEL'),
+        // Tylko sterownik fake: opóźnienie między fragmentami (ms), żeby lokalnie zobaczyć strumieniowanie.
+        'fake_delay_ms' => (int) env('LLM_FAKE_DELAY_MS', 0),
     ],
 
 ];

@@ -30,7 +30,7 @@ Laravel 12, PHP 8.2–8.4 (nie 8.6), PostgreSQL (`btree_gist`), Sanctum (tokeny 
 - W logach nie ma PII ani tokenów (NFR-DAN-04).
 
 ## Testy
-- `php artisan test` na osobnej bazie PostgreSQL `cinepremium_test`. Testy współbieżności (`--group=concurrency`, `CONCURRENCY_PROCESSES=50`) używają `Tests\Support\RunsParallelProcesses`: osobne procesy PHP na zatwierdzonych danych (klasa nie używa `RefreshDatabase`) i same sprzątają po sobie.
+- `php artisan test` na **lokalnej** bazie PostgreSQL `cinepremium_test` (dane w `backend/.env.testing`, poza repozytorium). `tests/TestCase.php` odmawia startu na bazie spoza tego komputera i na bazie niekończącej się na `_test`, bo testy kasują tabele. `migrate:fresh` i seedery biorą bazę z `.env`, więc nie uruchamiaj ich bez sprawdzenia, dokąd wskazuje. Testy współbieżności (`--group=concurrency`, `CONCURRENCY_PROCESSES=50`) używają `Tests\Support\RunsParallelProcesses`: osobne procesy PHP na zatwierdzonych danych (klasa nie używa `RefreshDatabase`) i same sprzątają po sobie.
 - Każdy PSPEC ma testy Feature. Tablice decyzyjne testujemy przez dataProvidery.
 - Formatowanie PSR-12: `vendor/bin/pint`.
 

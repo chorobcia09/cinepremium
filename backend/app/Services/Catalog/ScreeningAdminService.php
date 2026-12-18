@@ -16,6 +16,7 @@ use App\Support\Database;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -71,7 +72,7 @@ class ScreeningAdminService
 
         $id = $this->guarded(fn () => DB::transaction(function () use ($data, $startsAt) {
             $movie = $this->lockedActiveMovie($data['movieId']);
-            Hall::findOrFail($data['hallId']);
+            $this->lockHalls([$data['hallId']]);
             $endsAt = isset($data['endsAt']) ? CinemaClock::parseUtc($data['endsAt']) : $startsAt->addMinutes($movie->duration_min);
 
             if ($startsAt->lessThanOrEqualTo(CarbonImmutable::now())) {
@@ -86,7 +87,7 @@ class ScreeningAdminService
                 'ends_at' => $endsAt,
                 'status' => ScreeningStatus::Scheduled,
             ])->id;
-        }));
+        }, 3));
 
         return $this->find($id);
     }
@@ -128,14 +129,14 @@ class ScreeningAdminService
             if ($movieId !== $screening->movie_id) {
                 $this->lockedActiveMovie($movieId);
             }
-            Hall::findOrFail($hallId);
+            $this->lockHalls([$screening->hall_id, $hallId]);
             if (! $startsAt->equalTo($screening->starts_at) && $startsAt->lessThanOrEqualTo(CarbonImmutable::now())) {
                 throw ApiException::unprocessable('Seans musi zaczynać się w przyszłości.', ['startsAt' => ['Seans musi zaczynać się w przyszłości.']]);
             }
             $this->assertTimesAndNoOverlap($hallId, $startsAt, $endsAt, $screening->id);
 
             $screening->update(['movie_id' => $movieId, 'hall_id' => $hallId, 'starts_at' => $startsAt, 'ends_at' => $endsAt]);
-        }));
+        }, 3));
 
         return $this->find($screeningId);
     }
@@ -192,6 +193,24 @@ class ScreeningAdminService
                 'reservations as reserved_seat_count' => fn ($q) => $q->where('status', ReservationStatus::Reserved->value),
                 'orders as active_order_count' => fn ($q) => $q->whereIn('status', [OrderStatus::PendingPayment->value, OrderStatus::Paid->value]),
             ]);
+    }
+
+    /**
+     * Szereguje zapisy seansów w tej samej sali. Bez tego dwa równoległe wstawienia kolidujących seansów potrafią
+     * się wzajemnie zakleszczyć przy sprawdzaniu ograniczenia EXCLUDE (SQLSTATE 40P01, błąd 500). Sale blokujemy
+     * w stałej kolejności (rosnąco wg id), a po uzyskaniu blokady kontrola kolizji widzi już zatwierdzone seanse.
+     *
+     * @param  list<int>  $hallIds
+     */
+    private function lockHalls(array $hallIds): void
+    {
+        $ids = array_values(array_unique($hallIds));
+        sort($ids);
+
+        $locked = Hall::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->pluck('id');
+        if ($locked->count() !== count($ids)) {
+            throw (new ModelNotFoundException)->setModel(Hall::class, $ids);
+        }
     }
 
     /** Film aktywny, zablokowany współdzielnie (usunięcie filmu blokuje go do zapisu). */

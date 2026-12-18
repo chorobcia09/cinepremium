@@ -267,8 +267,40 @@ Odwołanie: gdy seans ma aktywne zamówienia (`activeOrderCount > 0`), wymaga `c
 | `POST /admin/staff` | `{firstName, lastName, email, password (8–72), role: "entry_staff"\|"admin"}` | **201** `{data: User}`. Konto od razu działa, a zmiana hasła odbywa się przez reset hasła |
 | `POST /admin/staff/{id}/deactivate` | – | 200 `{data: User}`; unieważnia tokeny · 409 `Nie możesz dezaktywować własnego konta.` / `To nie jest konto personelu.` / ostatni aktywny administrator · 404 |
 
-### Doradca AI – Faza 7 🚧
-`POST /advisor/messages` (SSE), `DELETE /advisor/session`
+### Doradca AI – Faza 7 ✅
+Publiczny: działa dla gości i klientów, bez tokenu (token jest ignorowany, żadne dane konta nie trafiają do dostawcy AI). Rozmowa ma 40-znakowy identyfikator `sessionId`, który jest sekretem rozmowy. Trzymaj go w `sessionStorage` lub `localStorage`.
+
+| Metoda i ścieżka | Wynik |
+|---|---|
+| `POST /advisor/sessions` | **201** `{data: {sessionId, expiresAt, notice, greeting, messages: []}}`. Otwiera rozmowę (zdarzenie „otwarcie_ai”). **Pokaż `notice` w oknie czatu na starcie** (FR-AI-01, NFR-DAN-02). Limit 10 otwarć na minutę z adresu |
+| `GET /advisor/sessions/{sessionId}` | 200 `{data: {sessionId, expiresAt, messages: [Message]}}` do odtworzenia czatu po odświeżeniu strony · 404 `Rozmowa wygasła lub nie istnieje. Rozpocznij nową.` |
+| `POST /advisor/sessions/{sessionId}/messages` | **strumień SSE** (poniżej) · 422 pusta lub za długa (> 1000 znaków) wiadomość · 404 · 409 poprzednia wiadomość jeszcze się przetwarza · **429** po 20 wiadomościach w minucie na rozmowę · **503** awaria dostawcy AI |
+| `DELETE /advisor/sessions/{sessionId}` | 200 `{message}` reset rozmowy; identyfikator zostaje ważny (FR-AI-06) |
+| `POST /advisor/sessions/{sessionId}/clicks` `{screeningId}` | 200; zapisuje kliknięcie rekomendacji („kliknięcie_ai”) · 422, gdy seans nie był rekomendowany w tej rozmowie |
+
+`Message`: `{role: "user"|"assistant", text, createdAt, recommendations?: [Recommendation]}`.
+`Recommendation`: `{screeningId, title, hallName, startsAt (UTC), reason}`. Przycisk „Wybierz miejsca” prowadzi do planu sali tego seansu (`screeningId`) i przy kliknięciu woła `clicks`.
+
+#### Strumień odpowiedzi (Server-Sent Events)
+Odpowiedź `200` ma `Content-Type: text/event-stream`. Ponieważ to `POST`, **użyj `fetch` z `response.body.getReader()`**, a nie `EventSource` (ten obsługuje tylko GET). Zdarzenia (`event:` + `data:` z JSON, rozdzielone pustą linią):
+
+| `event` | `data` | Znaczenie |
+|---|---|---|
+| `delta` | `{"text": "…"}` | kolejny kawałek odpowiedzi, doklejaj do dymka |
+| `recommendations` | `{"items": [Recommendation]}` | 1–3 rekomendacje (tylko seanse z aktualnego repertuaru), po zakończeniu tekstu. Może nie wystąpić |
+| `done` | `{"recommendations": n}` | koniec odpowiedzi; odblokuj pole wpisywania |
+| `error` | `{"message", "fallback": {"type": "search", "path": "/api/movies"}}` | awaria dostawcy w trakcie strumienia; pokaż komunikat i link do wyszukiwarki repertuaru |
+
+Błędy sprzed startu strumienia (404, 409, 422, 429, 503) przychodzą jako zwykły JSON. Przy **503** odpowiedź ma ten sam kształt co zdarzenie `error`: `{message, fallback}`. Wtedy pokaż komunikat i odeślij do wyszukiwarki (`GET /movies?search=`). Zakup biletów działa bez zakłóceń. Wiadomość nie zostaje w historii, więc można ją wysłać ponownie.
+
+Zasady dla UI:
+- Blokuj wysyłanie, dopóki nie przyjdzie `done` albo `error` (inaczej 409).
+- Historia rozmowy wygasa **24 godziny po otwarciu** (nie przedłuża się aktywnością). Po 404 otwórz nową rozmowę.
+- Nie wpisuj danych osobowych: adresy e-mail i numery w wiadomościach są maskowane (`[e-mail]`, `[numer]`) przed zapisem i wysłaniem do dostawcy, ale to dodatkowa ochrona.
+- Odpowiedź może zawierać pytania pomocnicze (gatunek, nastrój, towarzystwo, pora dnia) albo odmowę przy pytaniach spoza tematyki kina.
+
+#### Lokalnie bez prawdziwego modelu
+Sterownik `fake` (`LLM_DRIVER=fake`) odpowiada regułami: rozpoznaje gatunki, towarzystwo (np. „z dziećmi”, „randka”) i porę dnia, a rekomenduje wyłącznie seanse z repertuaru. `LLM_FAKE_DELAY_MS=40` (domyślnie w `.env.example`) opóźnia fragmenty, żeby było widać strumieniowanie.
 
 ### Analityka – Faza 8 🚧
 `POST /analytics/events`, `/admin/box-office-reports`, `GET /admin/kpi`

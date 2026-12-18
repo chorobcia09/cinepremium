@@ -37,8 +37,10 @@ php artisan schedule:work     # wygaszanie zamówień, wygasanie biletów, braku
 | Klient | klient@cinepremium.test, anna.nowak@cinepremium.test |
 
 ## Testy i jakość
+Testy kasują i odtwarzają tabele, więc działają wyłącznie na lokalnym PostgreSQL. Utwórz plik `backend/.env.testing` (jest poza repozytorium; PHPUnit czyta go zamiast `.env`) z `APP_ENV=testing`, `APP_KEY`, `DB_HOST=127.0.0.1`, `DB_PORT=5432`, `DB_DATABASE=cinepremium_test`, `DB_USERNAME`, `DB_PASSWORD`. Przy innym hoście lub nazwie bazy testy odmówią startu.
+
 ```bash
-php artisan test              # PHPUnit na bazie cinepremium_test (PostgreSQL)
+php artisan test              # PHPUnit na LOKALNEJ bazie cinepremium_test (dane w .env.testing)
 vendor/bin/pint               # PSR-12
 ```
 

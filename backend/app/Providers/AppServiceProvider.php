@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\LlmClient;
 use App\Contracts\PaymentGateway;
 use App\Contracts\PdfRenderer;
+use App\Integrations\Fake\FakeLlmClient;
 use App\Integrations\Fake\FakePdfRenderer;
 use App\Integrations\Fake\FakePrzelewy24Gateway;
 use App\Models\User;
@@ -24,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Adaptery usług zewnętrznych (NFR-ROZ-01) – sterownik z config/services.php.
+        $this->app->singleton(LlmClient::class, fn () => match (config('services.llm.driver')) {
+            'fake' => new FakeLlmClient((int) config('services.llm.fake_delay_ms')),
+            default => throw new InvalidArgumentException('Nieobsługiwany sterownik AI: '.config('services.llm.driver')),
+        });
         $this->app->singleton(PaymentGateway::class, fn () => match (config('services.przelewy24.driver')) {
             'fake' => new FakePrzelewy24Gateway(
                 crc: (string) config('services.przelewy24.crc'),
@@ -69,8 +75,11 @@ class AppServiceProvider extends ServiceProvider
         // NFR-BEZ-09, PSPEC 1.0: 5 prób logowania na minutę z adresu IP.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by('login:'.$request->ip()));
 
-        // NFR-BEZ-10: 20 wiadomości na minutę na sesję czatu AI.
+        // NFR-BEZ-10: 20 wiadomości na minutę na rozmowę (klucz: identyfikator rozmowy z adresu).
         RateLimiter::for('advisor', fn (Request $request) => Limit::perMinute(20)
-            ->by('advisor:'.($request->header('X-Chat-Session') ?: $request->ip())));
+            ->by('advisor:'.($request->route('sessionId') ?: $request->ip())));
+
+        // Otwieranie rozmów: ochrona przed zakładaniem tysięcy sesji, które omijałyby limit wiadomości na rozmowę.
+        RateLimiter::for('advisor-session', fn (Request $request) => Limit::perMinute(10)->by('advisor-session:'.$request->ip()));
     }
 }

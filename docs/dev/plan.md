@@ -85,7 +85,7 @@ Dzielimy PDF na pliki `.md` w `docs/spec/` (repo root), z identyfikatorami wymag
 
 ## Faza 7 – 3.0 Doradca AI (FR-AI)
 `AdvisorService`, interfejs `LlmClient` + `FakeLlmClient`, który rekomenduje wyłącznie seanse z aktualnego repertuaru. Historia czatu w cache 24 h (Z9), klucz sesji z nagłówka `X-Chat-Session`.
-- `POST /api/advisor/messages` (strumień SSE `text/event-stream`: fragmenty tekstu + `recommendations[{screeningId, title, hallName, startsAt, reason}]`; rekomendacje spoza repertuaru odrzucane; przy awarii dostawcy komunikat i odesłanie do repertuaru)
+- ~~`POST /api/advisor/messages`~~ zrobione jako `POST /api/advisor/sessions/{id}/messages` (strumień SSE `text/event-stream`: fragmenty tekstu + `recommendations[{screeningId, title, hallName, startsAt, reason}]`; rekomendacje spoza repertuaru odrzucane; przy awarii dostawcy komunikat i odesłanie do repertuaru)
 - `DELETE /api/advisor/session` (reset rozmowy, FR-AI-06)
 - Prompt systemowy oddzielony od treści użytkownika, bez danych osobowych (NFR-DAN-04)
 
