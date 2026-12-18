@@ -624,7 +624,7 @@
   },
   "advisor": {
     "open": "Doradca filmowy",
-    "openHint": "Zapytaj AI, co obejrzeć",
+    "openHint": "Doradca filmowy: zapytaj AI, co obejrzeć",
     "title": "Doradca filmowy AI",
     "close": "Zamknij doradcę",
     "reset": "Nowa rozmowa",

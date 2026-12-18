@@ -20,6 +20,8 @@ services:
         sync: false              # np. https://cinepremium-api.onrender.com
       - key: FRONTEND_URL
         sync: false              # adres frontu (CORS, adres powrotu z płatności)
+      - key: CORS_ALLOWED_ORIGIN_PATTERNS
+        sync: false              # opcjonalnie: podglądy PR z Vercela, regex PHP (backend/.env.example)
       - key: FORCE_HTTPS
         value: "true"
       - key: TRUSTED_PROXIES

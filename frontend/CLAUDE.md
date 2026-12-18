@@ -18,6 +18,7 @@ Angular 21 (komponenty standalone, sygnały, zoneless), Tailwind 4, spartan-ng (
 
 ## Testy
 `npm ci`, `npx ng build`, `npx ng test --watch=false`. Wspólne providery testów: `src/app/testing/test-providers.ts`.
+E2E: `npx ng build`, potem `npm run e2e` (Playwright na buildzie z atrapą API z `e2e/mock-api.ts`, bez backendu; na każdej odwiedzonej stronie axe sprawdza WCAG 2.2 AA). Nowy ekran = dopisz go do atrapy i scenariusza z `expectAccessible(page)`. CI (`.github/workflows/ci.yml`) uruchamia build, testy jednostkowe i E2E przy każdym PR.
 
 ## Git
 Każdy etap na osobnej gałęzi `feature/frontend-etap-N`, PR do `main`. `main` to produkcja (Vercel), więc scalenie dopiero po testach użytkownika.

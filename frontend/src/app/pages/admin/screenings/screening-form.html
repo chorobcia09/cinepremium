@@ -44,7 +44,7 @@
           <p id="sf-start-err" class="form-error">{{ errors()['startsAt'] }}</p>
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="sf-end" class="form-label">{{ 'admin.screenings.endsAt' | t }} <span class="normal-case text-neutral-500">({{ 'admin.optional' | t }})</span></label>
+          <label for="sf-end" class="form-label">{{ 'admin.screenings.endsAt' | t }} <span class="normal-case text-neutral-400">({{ 'admin.optional' | t }})</span></label>
           <input id="sf-end" type="datetime-local" class="form-input" name="end" [ngModel]="endsAt()" (ngModelChange)="endsAt.set($event)" [disabled]="locked()"
                  [attr.aria-invalid]="!!errors()['endsAt']" aria-describedby="sf-end-err sf-end-hint" />
           <p id="sf-end-hint" class="text-xs text-neutral-400">
