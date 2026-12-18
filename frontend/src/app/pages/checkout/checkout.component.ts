@@ -114,11 +114,7 @@ export class CheckoutComponent implements OnInit {
     const e = err instanceof HttpErrorResponse ? err : null;
     console.error('Błąd składania rezerwacji:', err);
 
-    if (e?.status === 401) {
-      this.authService.clearSession();
-      this.router.navigate(['/login']);
-      return;
-    }
+    if (e?.status === 401) return; // sesja wygasła: interceptor wylogowuje i przenosi do logowania
     if (e?.status === 409) {
       // NFR-NIE-02: miejsce zajęte, odśwież plan i pokaż komunikat z backendu
       this.errorMessage.set(e.error?.message ?? 'Jedno lub więcej wybranych miejsc jest już zajętych!');

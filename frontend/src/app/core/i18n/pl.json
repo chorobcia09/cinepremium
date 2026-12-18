@@ -1,0 +1,49 @@
+{
+  "app": {
+    "name": "CINEPREMIUM",
+    "skipToContent": "Przejdź do treści"
+  },
+  "nav": {
+    "login": "Zaloguj się",
+    "logout": "Wyloguj się",
+    "myTickets": "Moje bilety",
+    "scanner": "Skaner biletów",
+    "adminPanel": "Panel administratora",
+    "mainNav": "Nawigacja główna"
+  },
+  "auth": {
+    "loginTitle": "Zaloguj się do kina",
+    "email": "E-mail",
+    "password": "Hasło",
+    "emailPlaceholder": "np. jan.kowalski@example.com",
+    "submit": "Zaloguj się",
+    "submitting": "Logowanie…",
+    "loggedOut": "Pomyślnie wylogowano",
+    "sessionExpired": "Sesja wygasła. Zaloguj się ponownie.",
+    "fallbackError": "Nie udało się zalogować. Spróbuj ponownie."
+  },
+  "errors": {
+    "network": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
+    "server": "Wystąpił błąd serwera. Spróbuj ponownie za chwilę.",
+    "forbidden": "Nie masz uprawnień do tej operacji.",
+    "tooManyRequests": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
+    "generic": "Coś poszło nie tak. Spróbuj ponownie."
+  },
+  "common": {
+    "loading": "Ładowanie…",
+    "close": "Zamknij",
+    "backHome": "Wróć na stronę główną"
+  },
+  "notFound": {
+    "title": "Nie znaleziono strony",
+    "text": "Strona, której szukasz, nie istnieje albo została przeniesiona."
+  },
+  "entry": {
+    "title": "Skaner biletów",
+    "placeholder": "Panel obsługi wejścia powstanie w etapie 5."
+  },
+  "admin": {
+    "title": "Panel administratora",
+    "placeholder": "Panel administratora powstanie w etapie 6."
+  }
+}

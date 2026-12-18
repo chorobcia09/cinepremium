@@ -1,5 +1,9 @@
+<a class="skip-link" href="#main">{{ 'app.skipToContent' | t }}</a>
+<app-loading-bar />
 <app-header />
 
-<main>
+<main id="main" tabindex="-1">
   <router-outlet />
 </main>
+
+<app-toaster />

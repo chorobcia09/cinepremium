@@ -1,38 +1,51 @@
 <div class="min-h-screen w-full bg-[#140e0e] flex items-center justify-center p-4 text-white">
   <hlm-card class="w-full max-w-md bg-[#1c1414] border-neutral-900 shadow-2xl p-6">
     <div hlmCardHeader class="pb-4">
-      <h2 hlmCardTitle class="text-2xl font-bold text-center text-white w-full">
-        Zaloguj się do Kina
-      </h2>
+      <h1 hlmCardTitle class="text-2xl font-bold text-center text-white w-full">
+        {{ 'auth.loginTitle' | t }}
+      </h1>
     </div>
 
-    <form (ngSubmit)="onSubmit()" class="flex flex-col gap-4 mt-2">
+    <form (ngSubmit)="onSubmit()" class="flex flex-col gap-4 mt-2" novalidate>
       <div class="flex flex-col gap-1.5">
-        <label class="text-xs font-semibold text-neutral-400 uppercase">E-mail</label>
+        <label for="login-email" class="text-xs font-semibold text-neutral-400 uppercase">{{ 'auth.email' | t }}</label>
         <input
+          id="login-email"
           type="email"
+          autocomplete="email"
           [(ngModel)]="email"
           name="email"
           required
+          [attr.aria-invalid]="fieldErrors()['email'] ? true : null"
+          [attr.aria-describedby]="fieldErrors()['email'] ? 'login-email-error' : null"
           class="bg-[#130d0d] border border-neutral-800 rounded-xl p-3 text-sm focus:outline-none focus:border-red-600 transition-colors"
-          placeholder="np. admin@kino.pl"
+          [placeholder]="'auth.emailPlaceholder' | t"
         />
+        @if (fieldErrors()['email']; as msg) {
+          <p id="login-email-error" class="text-xs text-red-400">{{ msg }}</p>
+        }
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label class="text-xs font-semibold text-neutral-400 uppercase">Hasło</label>
+        <label for="login-password" class="text-xs font-semibold text-neutral-400 uppercase">{{ 'auth.password' | t }}</label>
         <input
+          id="login-password"
           type="password"
+          autocomplete="current-password"
           [(ngModel)]="password"
           name="password"
           required
+          [attr.aria-invalid]="fieldErrors()['password'] ? true : null"
+          [attr.aria-describedby]="fieldErrors()['password'] ? 'login-password-error' : null"
           class="bg-[#130d0d] border border-neutral-800 rounded-xl p-3 text-sm focus:outline-none focus:border-red-600 transition-colors"
-          placeholder="••••••••"
         />
+        @if (fieldErrors()['password']; as msg) {
+          <p id="login-password-error" class="text-xs text-red-400">{{ msg }}</p>
+        }
       </div>
 
       @if (errorMessage()) {
-        <p class="text-xs font-semibold text-red-500 bg-red-500/10 p-2 rounded-lg text-center">
+        <p class="text-xs font-semibold text-red-400 bg-red-500/10 p-2 rounded-lg text-center" role="alert">
           {{ errorMessage() }}
         </p>
       }
@@ -40,9 +53,10 @@
       <button
         hlmBtn
         type="submit"
-        class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl mt-2 border-transparent"
+        [disabled]="submitting()"
+        class="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl mt-2 border-transparent"
       >
-        Zaloguj się
+        {{ (submitting() ? 'auth.submitting' : 'auth.submit') | t }}
       </button>
     </form>
   </hlm-card>
