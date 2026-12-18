@@ -90,7 +90,9 @@
     "nav": {
       "label": "Sekcje panelu",
       "halls": "Sale",
-      "pricing": "Cennik"
+      "pricing": "Cennik",
+      "movies": "Filmy",
+      "screenings": "Seanse"
     },
     "pricing": {
       "title": "Cennik",
@@ -147,6 +149,87 @@
       "save": "Zapisz salę",
       "discard": "Odrzuć zmiany",
       "saved": "Zapisano salę {name}."
+    },
+    "cancel": "Anuluj",
+    "status": "Status",
+    "all": "Wszystkie",
+    "filter": "Filtruj",
+    "optional": "opcjonalne",
+    "choose": "Wybierz…",
+    "details": "Szczegóły",
+    "movies": {
+      "title": "Filmy",
+      "new": "Dodaj film",
+      "newTitle": "Nowy film",
+      "editTitle": "Edycja filmu",
+      "back": "Wróć do listy filmów",
+      "search": "Szukaj po tytule",
+      "active": "Aktywne",
+      "archived": "Zarchiwizowane",
+      "all": "Wszystkie",
+      "activeOne": "Aktywny",
+      "archivedOne": "Zarchiwizowany",
+      "screenings": "Seanse",
+      "fTitle": "Tytuł",
+      "fGenre": "Gatunek",
+      "fRelease": "Premiera",
+      "fDuration": "Czas",
+      "none": "Brak filmów dla tych kryteriów.",
+      "archive": "Archiwizuj",
+      "delete": "Usuń",
+      "restore": "Przywróć",
+      "archiveQ": "Film ma seanse, więc zostanie zarchiwizowany: zniknie z repertuaru, ale jego karta zostaje. Przyszłych seansów to nie odwołuje.",
+      "deleteQ": "Film nie ma seansów, więc zostanie trwale usunięty.",
+      "deleted": "Usunięto film {title}.",
+      "archivedMsg": "Zarchiwizowano film {title}.",
+      "restored": "Przywrócono film {title}.",
+      "archivedHint": "Ten film jest zarchiwizowany. Przywrócisz go przyciskiem „Przywróć” na liście filmów.",
+      "saved": "Zapisano film {title}.",
+      "f": {
+        "title": "Tytuł",
+        "genre": "Gatunek",
+        "durationMin": "Czas trwania (min)",
+        "rating": "Ocena (0–10)",
+        "releaseDate": "Data premiery",
+        "description": "Opis",
+        "posterUrl": "Adres plakatu",
+        "bannerUrl": "Adres banera",
+        "featuredImageUrl": "Adres grafiki wyróżnienia",
+        "trailerUrl": "Adres zwiastuna"
+      }
+    },
+    "screenings": {
+      "title": "Seanse",
+      "new": "Dodaj seans",
+      "newTitle": "Nowy seans",
+      "editTitle": "Seans",
+      "back": "Wróć do listy seansów",
+      "from": "Od",
+      "to": "Do",
+      "hall": "Sala",
+      "movie": "Film",
+      "when": "Termin",
+      "reserved": "Rezerwacje",
+      "scheduled": "Zaplanowane",
+      "cancelled": "Odwołane",
+      "none": "Brak seansów dla tych kryteriów.",
+      "count": "Znaleziono seansów: {n}",
+      "startsAt": "Początek",
+      "endsAt": "Koniec",
+      "endHint": "Puste pole: koniec o {time} (początek + czas trwania filmu).",
+      "tzHint": "Godziny w czasie kina (Europe/Warsaw). Między seansami w sali musi być co najmniej 15 minut przerwy.",
+      "endBeforeStart": "Koniec musi być po początku.",
+      "reservedInfo": "Zarezerwowane miejsca: {seats}, aktywne zamówienia: {orders}.",
+      "lockedHint": "Seans ma rezerwacje, więc filmu, sali i godzin nie można zmienić. Możesz go odwołać.",
+      "saved": "Zapisano seans: {title}.",
+      "cancelTitle": "Odwołanie seansu",
+      "cancelText": "Odwołanie anuluje zamówienia oczekujące, opłacone anuluje ze zwrotem, unieważnia bilety i wysyła klientom e-mail. Nie da się tego cofnąć.",
+      "cancelButton": "Odwołaj seans",
+      "cancelConfirmText": "Na pewno odwołać seans? Aktywne zamówienia: {orders}. Zostaną anulowane, a opłacone zwrócone.",
+      "cancelConfirm": "Tak, odwołaj seans",
+      "cancelling": "Odwoływanie…",
+      "cancelledMsg": "Seans został odwołany.",
+      "cancelSummary": "Odwołano seans. Anulowane zamówienia: {orders}, zlecone zwroty: {refunds}."
     }
   },
   "form": {
@@ -156,7 +239,10 @@
     "passwordMin": "Hasło musi mieć co najmniej 8 znaków.",
     "passwordMax": "Hasło może mieć najwyżej 72 znaki.",
     "passwordMismatch": "Hasła muszą być takie same.",
-    "acceptTerms": "Aby założyć konto, zaakceptuj Regulamin i Politykę prywatności."
+    "acceptTerms": "Aby założyć konto, zaakceptuj Regulamin i Politykę prywatności.",
+    "outOfRange": "Wartość spoza dozwolonego zakresu.",
+    "url": "Podaj adres zaczynający się od http:// lub https://.",
+    "invalid": "Nieprawidłowa wartość."
   },
   "register": {
     "title": "Załóż konto",
@@ -431,5 +517,11 @@
     "unavailable": "Doradca jest chwilowo niedostępny.",
     "searchInstead": "Wyszukaj film w repertuarze",
     "genericError": "Nie udało się wysłać wiadomości."
+  },
+  "pager": {
+    "label": "Strony wyników",
+    "prev": "Poprzednia",
+    "next": "Następna",
+    "status": "Strona {page} z {last}"
   }
 }
