@@ -1,104 +1,89 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
-import { HlmCardImports } from '@spartan-ng/helm/card';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MovieService, MovieShow } from '../../../../services/movie-service';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../../services/auth-service';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { TPipe } from '../../../../core/i18n/t.pipe';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 
+interface DayOption {
+  rawDate: string;
+  dayLabel: string;
+  dayNum: string;
+  monthLabel: string;
+  fullLabel: string;
+}
+
+const DAYS = ['ND', 'PN', 'WT', 'ŚR', 'CZ', 'PT', 'SO'];
+const MONTHS = ['STY', 'LUT', 'MAR', 'KWI', 'MAJ', 'CZE', 'LIP', 'SIE', 'WRZ', 'PAŹ', 'LIS', 'GRU'];
+
+/**
+ * Nadchodzące seanse filmu pogrupowane po dniach (FR-SHW-02, 04), z nazwą sali przy godzinie (FR-SHW-01).
+ * Godzina prowadzi od razu do planu sali, który mogą oglądać też goście (FR-SEAT-06).
+ */
 @Component({
   selector: 'app-movie-show-picker',
-  standalone: true,
-  imports: [HlmCardImports, RouterLink, HlmButtonImports],
+  imports: [RouterLink, TPipe],
   templateUrl: './movie-show-picker.html',
-  styleUrl: './movie-show-picker.css',
 })
-export class MovieShowPicker implements OnInit {
+export class MovieShowPicker {
   private movieService = inject(MovieService);
-  private router = inject(Router);
+  private i18n = inject(I18nService);
 
-  movieId = input.required<any>();
-  movieTitle = input<string>('Film'); // <-- Pobieramy tytuł z komponentu wyżej
-
-  public authService = inject(AuthService);
+  movieId = input.required<number>();
 
   allShows = signal<MovieShow[]>([]);
+  emptyMessage = signal<string | null>(null);
+  loaded = signal(false);
   selectedDate = signal<string | null>(null);
-  selectedShowId = signal<number | null>(null);
 
-  async ngOnInit() {
-    const data = await this.movieService.getShowsByMovieId(this.movieId());
-    this.allShows.set(data);
+  constructor() {
+    effect(() => void this.load(this.movieId()));
+  }
 
-    const dates = this.availableDates();
-    if (dates.length > 0) {
-      this.selectDate(dates[0].rawDate);
+  private async load(movieId: number) {
+    this.loaded.set(false);
+    try {
+      const list = await this.movieService.getShowsByMovieId(movieId);
+      this.allShows.set(list.shows);
+      this.emptyMessage.set(list.message);
+      this.selectedDate.set(this.days()[0]?.rawDate ?? null);
+    } catch {
+      this.allShows.set([]);
+    } finally {
+      this.loaded.set(true);
     }
   }
 
-  availableDates = computed(() => {
-    const datesMap = new Map<string, string>();
-
-    this.allShows().forEach((show) => {
-      if (show.startDate) {
-        const datePart = show.startDate.substring(0, 10);
-        datesMap.set(datePart, show.startDate);
-      }
-    });
-
-    const sortedEntries = Array.from(datesMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-    const limitedEntries = sortedEntries.slice(0, 5);
-
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-    return limitedEntries.map(([rawDate, fullString]) => {
-      const dateObj = new Date(fullString);
-      const days = ['ND', 'PN', 'WT', 'ŚR', 'CZ', 'PT', 'SO'];
-      const months = ['STY', 'LUT', 'MAR', 'KWI', 'MAJ', 'CZE', 'LIP', 'SIE', 'WRE', 'PAŹ', 'LIS', 'GRU'];
-
-      const isToday = rawDate === todayStr;
-
+  days = computed<DayOption[]>(() => {
+    const today = this.cinemaToday();
+    const unique = [...new Set(this.allShows().map((s) => s.startDate.substring(0, 10)))].sort();
+    return unique.map((rawDate) => {
+      const [y, m, d] = rawDate.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      const fullLabel = date.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
       return {
         rawDate,
-        dayLabel: isToday ? 'DZIŚ' : days[dateObj.getDay()],
-        dayNum: dateObj.getDate().toString(),
-        monthLabel: months[dateObj.getMonth()],
+        dayLabel: rawDate === today ? this.i18n.t('shows.today').toUpperCase() : DAYS[date.getDay()],
+        dayNum: String(d),
+        monthLabel: MONTHS[m - 1],
+        fullLabel,
       };
     });
   });
 
   showsForSelectedDate = computed(() => {
-    const currentDate = this.selectedDate();
-    if (!currentDate) return [];
-
-    const formattedShows = this.allShows()
-      .filter((show) => show.startDate && show.startDate.startsWith(currentDate))
-      .map((show) => {
-        const timePart = show.startDate.substring(11, 16);
-        return {
-          id: show.id,
-          time: timePart,
-        };
-      });
-
-    formattedShows.sort((a, b) => a.time.localeCompare(b.time));
-    return formattedShows.slice(0, 5);
+    const day = this.selectedDate();
+    return this.allShows()
+      .filter((s) => day && s.startDate.startsWith(day))
+      .map((s) => ({ id: s.id, time: s.startDate.substring(11, 16), hallName: s.hallName, bookable: s.bookable }))
+      .sort((a, b) => a.time.localeCompare(b.time));
   });
 
   selectDate(date: string) {
     this.selectedDate.set(date);
-    this.selectedShowId.set(null);
   }
 
-  selectShow(showId: number) {
-    this.selectedShowId.set(showId);
-  }
-
-  confirmReservation() {
-    const showId = this.selectedShowId();
-    if (showId) {
-      // dane seansu (tytuł, godzina, sala) strona wyboru miejsc pobiera z API
-      this.router.navigate(['/show', showId]);
-    }
+  /** Dzisiejsza data w strefie kina (Europe/Warsaw), w formacie RRRR-MM-DD. */
+  private cinemaToday(): string {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
   }
 }

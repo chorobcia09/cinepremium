@@ -1,43 +1,54 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Movie, MovieService } from '../../services/movie-service';
 import { LucideClock, LucideStar } from '@lucide/angular';
 import { MovieShowPicker } from './components/movie-show-picker/movie-show-picker';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { apiErrorMessage } from '../../core/api-error';
 
+/** Karta filmu (FR-MOV-04, 05) z listą nadchodzących seansów (FR-SHW-02…04). Dostępna bez logowania. */
 @Component({
   selector: 'app-movie-details',
-  imports: [LucideStar, LucideClock, MovieShowPicker, HlmSpinner],
+  imports: [LucideStar, LucideClock, MovieShowPicker, HlmSpinner, TPipe, RouterLink, DatePipe],
   templateUrl: './movie-details.html',
   styleUrl: './movie-details.css',
 })
-export class MovieDetails implements OnInit {
+export class MovieDetails {
   private movieService = inject(MovieService);
+  private i18n = inject(I18nService);
 
   id = input.required<string>();
 
   movieData = signal<Movie | undefined>(undefined);
+  state = signal<'loading' | 'ready' | 'not-found' | 'error'>('loading');
+  errorMessage = signal('');
 
   movieDuration = computed(() => {
-    const totalMinutes = this.movieData()?.duration;
-    if (!totalMinutes) return '0h 0min';
-
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-
-    return `${hours}h ${minutes}min`;
+    const total = this.movieData()?.duration ?? 0;
+    return this.i18n.t('movie.durationValue', { h: Math.floor(total / 60), m: total % 60 });
   });
 
-  async ngOnInit() {
-    try {
-      const data = await this.movieService.getMovieById(this.id());
+  constructor() {
+    // przejście między filmami (ten sam komponent, inne :id) ładuje nowy film
+    effect(() => void this.load(this.id()));
+  }
 
-      if (data) {
-        this.movieData.set(data);
+  private async load(id: string) {
+    this.state.set('loading');
+    try {
+      const movie = await this.movieService.getMovieById(id);
+      if (movie) {
+        this.movieData.set(movie);
+        this.state.set('ready');
       } else {
-        console.error('Nie znaleziono filmu o takim ID');
+        this.state.set('not-found');
       }
-    } catch (error) {
-      console.error('Błąd ładowania filmu:', error);
+    } catch (err) {
+      this.errorMessage.set(apiErrorMessage(err, this.i18n.t('movie.loadError')));
+      this.state.set('error');
     }
   }
 }

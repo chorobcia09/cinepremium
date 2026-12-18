@@ -1,128 +1,123 @@
-<div class="min-h-screen bg-accent-foreground text-white px-7 lg:px-30 py-12 flex flex-col justify-between">
-
-  <div class="w-full flex flex-col items-center gap-2">
-    <div class="text-center mb-6">
-      <span class="bg-primary text-white text-xs font-bold px-2 py-0.5 rounded">PREMIERA</span>
-      <h2 class="text-3xl font-bold mt-2">{{ movieTitle() }}</h2>
-      <p class="text-white/60 text-sm mt-1">
-        @if (startTime()) {
-        {{ startTime() | date:'EEEE, d MMMM yyyy • HH:mm':'':'pl' }}@if (hallName()) { • {{ hallName() }} }
-        } @else {
-        Ładowanie daty i godziny...
+@switch (state()) {
+  @case ('loading') {
+    <div class="min-h-screen bg-accent-foreground flex items-center justify-center text-white" role="status">{{ 'common.loading' | t }}</div>
+  }
+  @case ('ready') {
+    <div class="min-h-screen bg-accent-foreground text-white px-4 sm:px-7 lg:px-30 py-10 flex flex-col gap-8">
+      <header class="text-center flex flex-col gap-1">
+        <h1 class="text-2xl sm:text-3xl font-bold">{{ movieTitle() }}</h1>
+        <p class="text-neutral-300 text-sm">
+          @if (startTime()) {
+            {{ startTime() | date: "EEEE, d MMMM yyyy '•' HH:mm" : '' : 'pl' }}
+          }
+          @if (hallName()) { • {{ hallName() }} }
+        </p>
+        @if (!bookable()) {
+          <p class="text-amber-300 text-sm mt-2" role="alert">{{ 'seats.notBookable' | t }}</p>
         }
-      </p>
-      @if (loadError()) {
-      <p class="text-red-400 text-sm mt-3">{{ loadError() }}</p>
+      </header>
+
+      <div class="w-full max-w-2xl mx-auto flex flex-col items-center" aria-hidden="true">
+        <div class="w-full h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_15px_rgba(239,68,68,0.8)]"></div>
+        <p class="text-[10px] text-neutral-400 tracking-[0.6em] uppercase mt-3">{{ 'seats.screen' | t }}</p>
+      </div>
+
+      <ul class="flex flex-wrap gap-x-6 gap-y-3 text-xs text-neutral-300 justify-center items-center" [attr.aria-label]="'seats.legend' | t">
+        <li class="flex items-center gap-2"><span class="seat-chip bg-red-600 text-white">✓</span> {{ 'seats.legendSelected' | t }}</li>
+        <li class="flex items-center gap-2"><span class="seat-chip bg-white/10 text-neutral-400">×</span> {{ 'seats.legendTaken' | t }}</li>
+        <li class="flex items-center gap-2"><span class="seat-chip seat-unavailable text-neutral-400">–</span> {{ 'seats.legendUnavailable' | t }}</li>
+        @for (zone of plan()?.zones ?? []; track zone.code) {
+          <li class="flex items-center gap-2">
+            <span class="seat-chip" [class]="'zone-' + zone.code"></span>
+            {{ zone.label }} ({{ zone.pricePln | number: '1.2-2' : 'pl' }} zł)
+          </li>
+        }
+      </ul>
+
+      <div class="w-full overflow-x-auto pb-2">
+        <div #planGrid role="group" class="flex flex-col gap-1.5 items-center min-w-max mx-auto w-fit select-none"
+             [attr.aria-label]="'seats.planLabel' | t: { hall: hallName() }">
+          @for (row of roomRows(); track row.gridRow) {
+            <div class="flex flex-row items-center gap-2">
+              <span class="w-6 text-center text-xs font-bold text-neutral-400" aria-hidden="true">{{ row.label }}</span>
+              <div class="flex flex-row gap-1.5">
+                @for (cell of row.cells; track $index) {
+                  @if (cell.seat; as seat) {
+                    <button
+                      type="button"
+                      class="seat"
+                      [class]="'seat-' + seatState(seat) + (seatState(seat) === 'free' ? ' zone-' + seat.zoneCode : '')"
+                      [attr.data-seat-id]="seat.id"
+                      [attr.tabindex]="focusedSeatId() === seat.id ? 0 : -1"
+                      [attr.aria-label]="seatLabel(seat)"
+                      [attr.aria-pressed]="seat.availability === 'free' ? seatState(seat) === 'selected' : null"
+                      [attr.aria-disabled]="seat.availability !== 'free' || !bookable() ? true : null"
+                      (click)="toggleSeat(seat)"
+                      (keydown)="onSeatKey($event, seat)"
+                      (focus)="focusedSeatId.set(seat.id)"
+                    >{{ seatSymbol(seat) }}</button>
+                  } @else {
+                    <span class="w-11 h-11" aria-hidden="true"></span>
+                  }
+                }
+              </div>
+              <span class="w-6 text-center text-xs font-bold text-neutral-400" aria-hidden="true">{{ row.label }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+      @if (limitReached()) {
+        <p class="text-center text-sm text-amber-300">{{ 'seats.limit' | t }}</p>
       }
-      @if (plan() && !bookable()) {
-      <p class="text-amber-400 text-sm mt-3">Rezerwacja na ten seans jest niemożliwa.</p>
-      }
-    </div>
 
-    <div class="w-full max-w-2xl flex flex-col items-center opacity-80 mb-6">
-      <div class="w-full h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_15px_rgba(239,68,68,0.8)]"></div>
-      <p class="text-[10px] text-white/40 tracking-[0.6em] uppercase mt-3">EKRAN</p>
-    </div>
+      <footer class="w-full border-t border-white/10 pt-6 flex flex-col lg:flex-row justify-between lg:items-end gap-6">
+        <div class="flex flex-col sm:flex-row gap-6 sm:gap-10 text-sm">
+          <div>
+            <h2 class="text-neutral-400 text-xs uppercase tracking-wider">{{ 'seats.selected' | t: { n: selectedSeats().length } }}</h2>
+            <ul class="flex flex-wrap gap-1.5 mt-1.5">
+              @for (seat of selectedSeatsDetails(); track seat.id) {
+                <li class="bg-primary/20 text-red-200 text-xs font-bold px-2 py-1 rounded border border-primary/40">
+                  {{ 'seats.seatShort' | t: { row: seat.rowLabel, seat: seat.seatNumber } }} · {{ seat.zoneLabel }}
+                </li>
+              } @empty {
+                <li class="text-neutral-400 italic text-xs">{{ 'seats.noneSelected' | t }}</li>
+              }
+            </ul>
+          </div>
+          <div>
+            <p class="text-neutral-400 text-xs uppercase tracking-wider">{{ 'seats.total' | t }}</p>
+            <p class="text-2xl font-bold mt-1">{{ totalPrice() | number: '1.2-2' : 'pl' }} zł</p>
+            <p class="text-[11px] text-neutral-400">{{ 'seats.priceNote' | t }}</p>
+          </div>
+        </div>
 
-    <div class="flex flex-wrap gap-6 text-xs text-white/50 mb-10 justify-center items-center">
-      <div class="flex items-center gap-2">
-        <span class="w-4 h-4 bg-primary rounded-sm"></span> Twój wybór
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-4 h-4 bg-white/10 flex items-center justify-center rounded-sm text-[10px] text-white/30">×</span> Zajęte
-      </div>
-      <div class="h-4 w-px bg-white/20"></div>
-      <div class="flex items-center gap-2">
-        <span class="w-4 h-4 bg-white/20 rounded-sm border border-white/30"></span> Standard ({{ zonePrice('normal') }} PLN)
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-4 h-4 bg-blue-500/40 rounded-sm border border-blue-400/40"></span> Premium ({{ zonePrice('premium') }} PLN)
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-4 h-4 bg-amber-500/40 rounded-sm border border-amber-400/40"></span> VIP ({{ zonePrice('vip') }} PLN)
-      </div>
-    </div>
-  </div>
-
-  <div class="flex flex-col items-center justify-center flex-grow w-full my-auto">
-    <div class="flex flex-col gap-4 items-center w-full overflow-x-auto pb-4 select-none">
-      @for (row of roomRows(); track row.letter) {
-      <div class="flex flex-row items-center justify-center gap-4 min-w-max w-full">
-        <span class="w-5 text-center text-xs font-bold text-white/30 block">{{ row.letter }}</span>
-
-        <div class="flex flex-row gap-2">
-          @for (cell of row.cells; track $index) {
-          @if (!cell.seat) {
-          <div class="w-8 h-8" aria-hidden="true"></div>
-          } @else if (cell.seat.isTaken) {
-          <div class="w-8 h-8 bg-white/10 text-white/30 text-xs flex items-center justify-center rounded-sm cursor-not-allowed"
-               [attr.aria-label]="'Rząd ' + row.letter + ', miejsce ' + cell.seat.number + ', zajęte'">×</div>
+        <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+          @if (movieId(); as mid) {
+            <a [routerLink]="['/movie', mid]" class="btn-secondary">{{ 'seats.back' | t }}</a>
+          }
+          @if (isClient()) {
+            <button type="button" class="btn-primary" [disabled]="selectedSeats().length === 0 || !bookable()" (click)="goToCheckout()">
+              {{ 'seats.continue' | t }} →
+            </button>
+          } @else if (isStaff()) {
+            <p class="text-sm text-neutral-300 self-center">{{ 'seats.staffCannotBuy' | t }}</p>
           } @else {
-          <button (click)="toggleSeat(cell.seat)"
-                  type="button"
-                  [disabled]="!bookable()"
-                  [attr.aria-label]="'Rząd ' + row.letter + ', miejsce ' + cell.seat.number"
-                  [ngClass]="{
-                            'bg-primary text-white scale-105 border-transparent': isSelected(cell.seat.id),
-                            'bg-white/20 border border-white/10 text-white/80': !isSelected(cell.seat.id) && cell.seat.type === 'STANDARD',
-                            'bg-blue-600/40 border border-blue-500/30 text-blue-200': !isSelected(cell.seat.id) && cell.seat.type === 'PREMIUM',
-                            'bg-amber-500/40 border border-amber-400/30 text-amber-200': !isSelected(cell.seat.id) && cell.seat.type === 'VIP'
-                          }"
-                  class="w-8 h-8 text-[11px] font-bold flex items-center justify-center rounded-sm transition-all duration-150 block hover:bg-white/40 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed">
-            {{ cell.seat.number }}
-          </button>
-          }
+            <a routerLink="/login" [queryParams]="{ returnUrl: '/show/' + showId }" class="btn-primary">{{ 'seats.loginToBuy' | t }}</a>
           }
         </div>
-
-        <span class="w-5 text-center text-xs font-bold text-white/30 block">{{ row.letter }}</span>
-      </div>
-      }
+      </footer>
     </div>
-  </div>
-
-  <div class="w-full border-t border-white/10 pt-6 mt-10 flex flex-col md:flex-row justify-between items-center gap-6">
-    <div class="flex flex-row gap-10 text-sm text-center md:text-left">
-      <div>
-        <p class="text-white/40 text-xs uppercase tracking-wider">Wybrane miejsca</p>
-        <div class="flex flex-wrap gap-1.5 mt-1.5 justify-center md:justify-start">
-          @for (seat of selectedSeatsDetails(); track seat.id) {
-          <span class="bg-primary/20 text-primary text-xs font-bold px-2 py-0.5 rounded border border-primary/30 flex flex-col items-center">
-            <span>Rząd {{ seat.row }}, Miejsce {{ seat.number }}</span>
-            <span class="text-[9px] opacity-60">({{ seat.type }})</span>
-          </span>
-          } @empty {
-          <span class="text-white/50 italic text-xs">Nie wybrano żadnego miejsca</span>
-          }
-        </div>
-      </div>
-      <div>
-        <p class="text-white/40 text-xs uppercase tracking-wider">Do zapłaty</p>
-        <p class="text-2xl font-bold mt-1 text-white">{{ totalPrice() | number:'1.2-2' }} PLN</p>
-      </div>
-    </div>
-
-    <div class="flex flex-row gap-4 w-full md:w-auto">
-      <button [routerLink]="['/']" class="px-6 py-3 rounded border border-white/20 hover:bg-white/10 text-sm font-medium transition-colors w-full md:w-auto">
-        Wróć
-      </button>
-
-      @if (authService.isLoggedIn()) {
-      <button [disabled]="selectedSeats().length === 0 || !bookable()"
-              (click)="goToCheckout()"
-              class="px-8 py-3 rounded bg-primary text-white hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-bold transition-all flex items-center justify-center gap-2 w-full md:w-auto shadow-lg shadow-primary/20">
-        Przejdź do płatności
-        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-        </svg>
-      </button>
+  }
+  @default {
+    <section class="min-h-[70vh] bg-accent-foreground text-white px-4 py-16 flex flex-col items-center gap-4 text-center">
+      @if (state() === 'not-found') {
+        <h1 class="text-3xl font-black">{{ 'seats.notFound' | t }}</h1>
       } @else {
-      <button [routerLink]="['/login']"
-              [queryParams]="{ returnUrl: '/show/' + showId }"
-              class="px-8 py-3 rounded bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition-all flex items-center justify-center w-full md:w-auto border border-neutral-800">
-        Zaloguj się, aby kupić
-      </button>
+        <p class="text-red-400" role="alert">{{ errorMessage() }}</p>
       }
-    </div>
-  </div>
-</div>
+      <a routerLink="/movies" class="link">{{ 'movie.toRepertoire' | t }}</a>
+    </section>
+  }
+}
