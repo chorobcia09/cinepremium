@@ -150,3 +150,96 @@ export function toInputs(layout: Layout): SeatInput[] {
     return { rowLabel: s.rowLabel, seatNumber: s.seatNumber, gridRow, gridColumn, zoneCode: s.zoneCode, poolStatus: s.poolStatus };
   });
 }
+
+/** Głęboka kopia układu (historia cofania). */
+export function cloneLayout(layout: Layout): Layout {
+  const seats = new Map<string, SeatDraft>();
+  for (const [k, s] of layout.seats) seats.set(k, { ...s });
+  return { rows: layout.rows, cols: layout.cols, seats };
+}
+
+export function parseKey(k: string): [number, number] {
+  const [r, c] = k.split(':').map(Number);
+  return [r, c];
+}
+
+/** Wszystkie pola prostokąta rozpiętego między dwoma polami (w dowolnej kolejności). */
+export function rectKeys(a: string, b: string): string[] {
+  const [r1, c1] = parseKey(a);
+  const [r2, c2] = parseKey(b);
+  const out: string[] = [];
+  for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+    for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) out.push(key(r, c));
+  }
+  return out;
+}
+
+/** Narzędzie na wielu polach naraz; nowe miejsca dodaje od lewej, żeby numeracja szła po kolei. */
+export function applyToCells(layout: Layout, keys: Iterable<string>, tool: Tool): { changed: number; locked: number } {
+  const sorted = [...keys].map(parseKey).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let changed = 0;
+  let locked = 0;
+  for (const [r, c] of sorted) {
+    const res = applyTool(layout, r, c, tool);
+    if (res === 'changed') changed++;
+    else if (res === 'locked') locked++;
+  }
+  return { changed, locked };
+}
+
+function shift(layout: Layout, axis: 'row' | 'col', from: number, by: number): Map<string, SeatDraft> {
+  const seats = new Map<string, SeatDraft>();
+  for (const [k, s] of layout.seats) {
+    let [r, c] = parseKey(k);
+    if (axis === 'row' && r >= from) r += by;
+    if (axis === 'col' && c >= from) c += by;
+    seats.set(key(r, c), s);
+  }
+  return seats;
+}
+
+/** Pusty wiersz siatki przed wierszem `at` (np. poprzeczne przejście). Null, gdy siatka jest już największa. */
+export function insertRow(layout: Layout, at: number): Layout | null {
+  if (layout.rows >= MAX_GRID) return null;
+  return { rows: layout.rows + 1, cols: layout.cols, seats: shift(layout, 'row', at, 1) };
+}
+
+/** Pusta kolumna siatki przed kolumną `at` (np. przejście między blokami). */
+export function insertCol(layout: Layout, at: number): Layout | null {
+  if (layout.cols >= MAX_GRID) return null;
+  return { rows: layout.rows, cols: layout.cols + 1, seats: shift(layout, 'col', at, 1) };
+}
+
+/**
+ * Usuwa wiersze albo kolumny siatki razem z miejscami i dosuwa resztę.
+ * Null, gdy w usuwanym pasie jest miejsce z rezerwacją albo zniknęłaby cała siatka.
+ */
+export function deleteLines(layout: Layout, axis: 'row' | 'col', lines: number[]): Layout | null {
+  const drop = new Set(lines);
+  const size = axis === 'row' ? layout.rows : layout.cols;
+  if (drop.size === 0 || drop.size >= size) return null;
+  const sorted = [...drop].sort((a, b) => a - b);
+  const seats = new Map<string, SeatDraft>();
+  for (const [k, s] of layout.seats) {
+    const [r, c] = parseKey(k);
+    const line = axis === 'row' ? r : c;
+    if (drop.has(line)) {
+      if (s.locked) return null;
+      continue;
+    }
+    const before = sorted.filter((d) => d < line).length;
+    seats.set(axis === 'row' ? key(r - before, c) : key(r, c - before), s);
+  }
+  return axis === 'row'
+    ? { rows: layout.rows - drop.size, cols: layout.cols, seats }
+    : { rows: layout.rows, cols: layout.cols - drop.size, seats };
+}
+
+/** Oznaczenie rzędu wyświetlane przy wierszu siatki (z pierwszego miejsca w wierszu). */
+export function rowLabelAt(layout: Layout, row: number): string | null {
+  for (let c = 1; c <= layout.cols; c++) {
+    const s = layout.seats.get(key(row, c));
+    if (s) return s.rowLabel;
+  }
+  return null;
+}

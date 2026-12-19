@@ -232,10 +232,46 @@
   .entry-result[data-result='invalid'] {
     @apply border-red-400 bg-red-800;
   }
-  /* edytor sali w panelu administratora: strefa kolorem i literą, pula obramowaniem i wzorem */
-  .hall-cell {
-    @apply relative flex h-9 w-9 flex-col items-center justify-center rounded-md border-2 text-white transition-transform hover:scale-110 focus-visible:scale-110;
+  /*
+   * Edytor sali w panelu administratora: zaznacz, potem zmień.
+   * Strefa: kolor fotela. Sprzedaż: przerywana krawędź (tylko kasa) albo kreskowanie (wyłączone).
+   * Zaznaczenie: czerwony obrys kina, ten sam co przy wyborze w planie klienta.
+   */
+  .hall-workspace { @apply grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]; }
+  .hall-stage { @apply flex min-w-0 flex-col gap-3; }
+  .hall-toolbar { @apply flex flex-wrap items-center gap-2; }
+  .hall-toolbar-gap { @apply mx-1 h-6 w-px bg-white/10; }
+  .hall-chip {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 text-sm font-bold text-neutral-100 transition-colors hover:border-white/25 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white/5;
   }
+  .hall-chip-danger { @apply text-red-300 hover:border-red-500/60 hover:bg-red-500/10; }
+  .hall-canvas {
+    @apply flex flex-col gap-4 overflow-auto rounded-2xl border border-zinc-800 p-4 sm:p-6;
+    background: radial-gradient(120% 60% at 50% 0%, rgb(220 38 38 / 0.10), transparent 60%), #0f0a0a;
+  }
+  .hall-screen {
+    @apply relative mx-auto mb-2 h-10 w-3/4 max-w-2xl text-center;
+    border-top: 3px solid rgb(244 244 245 / 0.7);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    box-shadow: 0 -10px 30px -12px rgb(244 244 245 / 0.45);
+  }
+  .hall-screen span { @apply absolute inset-x-0 top-2 font-display text-sm font-black uppercase tracking-[0.4em] text-neutral-400; }
+  .hall-plan { @apply mx-auto flex w-max select-none flex-col gap-1; }
+  .hall-grid { @apply flex flex-col gap-1; }
+  /* przeciąganie zaznacza tylko myszą; na ekranie dotykowym przeciągnięcie przewija plan */
+  @media (pointer: fine) { .hall-grid { touch-action: none; } }
+  .hall-line { @apply flex items-center gap-1; }
+  .hall-corner { @apply w-8 shrink-0; }
+  .hall-rowhead, .hall-colhead {
+    @apply flex shrink-0 cursor-pointer items-center justify-center rounded-md font-display font-black text-neutral-400 transition-colors hover:bg-white/10 hover:text-white;
+  }
+  .hall-rowhead { @apply h-9 w-8 text-lg; }
+  .hall-colhead { @apply h-6 w-9 text-[11px] tabular-nums; }
+  .hall-head-on { @apply bg-red-500/20 text-white; }
+  .hall-cell {
+    @apply relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-t-xl rounded-b-sm border-2 text-xs font-bold tabular-nums text-white outline-none;
+  }
+  .hall-cell:focus-visible { @apply outline-2 outline-offset-2 outline-white; }
   .hall-cell[data-zone='normal'] { @apply border-sky-400 bg-sky-700; }
   .hall-cell[data-zone='premium'] { @apply border-amber-300 bg-amber-700; }
   .hall-cell[data-zone='vip'] { @apply border-fuchsia-300 bg-fuchsia-800; }
@@ -244,26 +280,41 @@
     @apply border-dotted border-neutral-400 bg-neutral-800 text-neutral-400;
     background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgb(255 255 255 / 0.15) 4px 6px);
   }
-  .hall-cell-empty { @apply border-zinc-800 bg-transparent hover:border-zinc-600; }
+  .hall-cell-empty { @apply rounded-md border border-dashed border-zinc-800 bg-transparent hover:border-zinc-500; }
   .hall-cell-locked { @apply ring-2 ring-white/60; }
+  .hall-cell-selected { @apply z-10; box-shadow: 0 0 0 2px #0f0a0a, 0 0 0 4px rgb(239 68 68); }
+  .hall-cell-empty.hall-cell-selected { @apply border-red-400 bg-red-500/20; }
   .hall-cell-conflict { @apply ring-4 ring-red-500; }
-  .hall-lock { @apply absolute -right-1 -top-1 text-[9px]; }
-  .hall-tool {
-    @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-bold text-neutral-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-red-500;
+  .hall-lock { @apply absolute -right-1.5 -top-1.5 text-[10px]; }
+  .hall-grow { @apply mx-auto flex flex-wrap items-center justify-center gap-2; }
+  .hall-panel {
+    @apply flex flex-col gap-5 rounded-2xl border border-zinc-800 bg-[#161010] p-5 xl:sticky xl:top-4;
   }
-  .hall-tool-active { @apply border-red-500 bg-red-500/15 text-white; }
-  .hall-swatch { @apply inline-block h-4 w-4 rounded border-2; }
+  .hall-panel-empty { @apply flex flex-col gap-2 rounded-xl border border-dashed border-zinc-700 p-4; }
+  .hall-group { @apply flex flex-col gap-2; }
+  .hall-group-title { @apply text-sm font-bold text-neutral-300; }
+  .hall-seg { @apply grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/30 p-1; }
+  .hall-seg-btn {
+    @apply inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 text-center text-xs font-bold leading-tight text-neutral-200 hover:bg-white/10;
+  }
+  .hall-seg-btn[aria-pressed='true'] { @apply bg-red-600 text-white hover:bg-red-600; }
+  .hall-actions { @apply grid grid-cols-2 gap-2; }
+  .hall-actions .hall-chip { @apply px-2 text-[13px] leading-tight; }
+  .hall-savebar {
+    @apply sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-t border-zinc-800 bg-[#140d0d]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border;
+  }
+  .hall-note { @apply rounded-lg bg-white/5 px-3 py-2 text-sm text-neutral-200; }
+  .hall-swatch { @apply inline-block h-4 w-4 shrink-0 rounded-t-md rounded-b-sm border-2; }
   .hall-swatch[data-tool='normal'] { @apply border-sky-400 bg-sky-700; }
   .hall-swatch[data-tool='premium'] { @apply border-amber-300 bg-amber-700; }
   .hall-swatch[data-tool='vip'] { @apply border-fuchsia-300 bg-fuchsia-800; }
   .hall-swatch[data-tool='online'] { @apply border-white bg-transparent; }
   .hall-swatch[data-tool='box_office'] { @apply border-dashed border-white bg-transparent; }
   .hall-swatch[data-tool='disabled'] { @apply border-dotted border-neutral-400 bg-neutral-700; }
-  .hall-swatch[data-tool='add'] { @apply border-emerald-400 bg-emerald-700; }
-  .hall-swatch[data-tool='remove'] { @apply border-zinc-600 bg-transparent; }
-  .hall-stat { @apply rounded-xl border border-zinc-800 bg-[#121214] p-3; }
-  .hall-stat dt { @apply text-xs text-neutral-400; }
-  .hall-stat dd { @apply text-lg font-black tabular-nums; }
+  .hall-stats { @apply grid grid-cols-2 gap-x-4 gap-y-2 border-t border-zinc-800 pt-4 text-sm; }
+  .hall-stats > div { @apply flex items-center justify-between gap-2; }
+  .hall-stats dt { @apply flex items-center gap-2 text-neutral-400; }
+  .hall-stats dd { @apply font-black tabular-nums text-white; }
   .btn-secondary {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50;
   }

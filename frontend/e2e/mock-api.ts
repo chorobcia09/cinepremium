@@ -57,6 +57,17 @@ function order(status: 'pending_payment' | 'paid', seatIds: number[]) {
 const paged = <T>(data: T[]) => ({ data, links: {}, meta: { current_page: 1, last_page: 1, total: data.length, per_page: 25 } });
 
 /** Zapisane w teście żądania modyfikujące (metoda + ścieżka + body). */
+/** Sala w odpowiedzi /admin/halls/{id}; miejsce A1 ma rezerwację na przyszły seans. */
+function hallFrom(seats: { rowLabel: string; seatNumber: number; gridRow: number; gridColumn: number; zoneCode: string; poolStatus: string }[]) {
+  return {
+    ...HALL,
+    seatCount: seats.length,
+    gridRows: Math.max(...seats.map((s) => s.gridRow)),
+    gridColumns: Math.max(...seats.map((s) => s.gridColumn)),
+    seats: seats.map((s, i) => ({ ...s, id: i + 1, zoneLabel: s.zoneCode, poolStatusLabel: s.poolStatus, locked: s.rowLabel === 'A' && s.seatNumber === 1 })),
+  };
+}
+
 export interface ApiLog {
   writes: { method: string; path: string; body: unknown }[];
 }
@@ -65,6 +76,9 @@ export async function mockApi(page: Page): Promise<ApiLog> {
   const log: ApiLog = { writes: [] };
   let placed: number[] = [];
   let paid = false;
+  let hall = hallFrom(
+    Array.from({ length: 4 * 6 }, (_, i) => ({ rowLabel: 'ABCD'[Math.floor(i / 6)], seatNumber: (i % 6) + 1, gridRow: Math.floor(i / 6) + 1, gridColumn: (i % 6) + 1, zoneCode: 'normal', poolStatus: 'online' })),
+  );
   const reports: { date: string; ticketCount: number; revenuePln: string; enteredById: number }[] = [];
 
   await page.route(/https:\/\/(www\.youtube|img\.youtube|placehold)/, (r) => r.abort());
@@ -145,6 +159,12 @@ export async function mockApi(page: Page): Promise<ApiLog> {
     }
     if (path === '/admin/movies' && method === 'GET') return json(200, paged([MOVIE, MOVIE2].map((m) => ({ ...m, isActive: true, screeningCount: 1 }))));
     if (path === '/admin/movies' && method === 'POST') return json(201, { data: { ...body, id: 3, isActive: true, screeningCount: 0 } });
+    if (path === '/admin/halls' && method === 'GET') return json(200, { data: [{ ...HALL, seatCount: hall.seats.length }] });
+    if (path === `/admin/halls/${HALL.id}` && method === 'GET') return json(200, { data: hall });
+    if (path === `/admin/halls/${HALL.id}/seats` && method === 'PUT') {
+      hall = hallFrom(body.seats);
+      return json(200, { data: hall });
+    }
     if (path === '/admin/staff') return json(200, { data: Object.keys(users).filter((e) => users[e].role !== 'client').map(userData) });
 
     return json(404, { message: `Atrapa E2E nie zna ${method} ${path}` });
