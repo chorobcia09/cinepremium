@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
+import { formatRating } from '../../../../../core/rating';
 import { RouterLink } from '@angular/router';
 import { LucideStar } from '@lucide/angular';
 
@@ -10,4 +11,5 @@ import { LucideStar } from '@lucide/angular';
 })
 export class MovieCard {
   movieData = input.required<any>();
+  rating = computed(() => formatRating(this.movieData().rate));
 }

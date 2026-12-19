@@ -2,7 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HlmCardImports } from '@spartan-ng/helm/card';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { AuthService } from '../../services/auth-service';
 import { HOME_BY_ROLE, User } from '../../models/user.model';
 import { apiErrorMessage, apiFieldErrors, httpStatus } from '../../core/api-error';
@@ -11,7 +10,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, HlmCardImports, HlmButtonImports, TPipe],
+  imports: [FormsModule, RouterLink, HlmCardImports, TPipe],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

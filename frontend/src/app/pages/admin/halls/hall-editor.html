@@ -16,7 +16,7 @@
 
     @if (!layout()) {
       <!-- nowa sala: najpierw prostokątny układ, potem poprawki narzędziami -->
-      <form class="bg-[#121214] border border-zinc-800 rounded-2xl p-4 flex flex-wrap items-end gap-4 max-w-2xl" (submit)="$event.preventDefault(); generateLayout()">
+      <form class="bg-[#161010] border border-zinc-800 rounded-2xl p-4 flex flex-wrap items-end gap-4 max-w-2xl" (submit)="$event.preventDefault(); generateLayout()">
         <p class="w-full text-sm text-neutral-300">{{ 'admin.halls.generateHint' | t }}</p>
         <div class="flex flex-col gap-1.5">
           <label for="gen-rows" class="form-label">{{ 'admin.halls.rowsCount' | t }}</label>
@@ -61,13 +61,13 @@
         <p class="text-sm text-neutral-300" aria-hidden="true">{{ message() }}</p>
       }
 
-      <div class="overflow-auto max-w-full border border-zinc-800 rounded-2xl p-4 bg-[#0d0d0f]">
+      <div class="overflow-auto max-w-full border border-zinc-800 rounded-2xl p-4 bg-[#120c0c]">
         <div class="mx-auto mb-4 h-2 w-2/3 rounded-full bg-gradient-to-r from-transparent via-zinc-400 to-transparent" aria-hidden="true"></div>
-        <p class="text-center text-[10px] uppercase tracking-[0.3em] text-neutral-500 mb-4" aria-hidden="true">{{ 'admin.halls.screen' | t }}</p>
+        <p class="text-center text-[10px] uppercase tracking-[0.3em] text-neutral-400 mb-4" aria-hidden="true">{{ 'admin.halls.screen' | t }}</p>
         <div #grid role="grid" [attr.aria-label]="'admin.halls.gridLabel' | t" [attr.aria-rowcount]="layout()!.rows" [attr.aria-colcount]="layout()!.cols" class="flex flex-col gap-1 w-max mx-auto">
           @for (row of rows(); track $index) {
             <div role="row" class="flex gap-1 items-center">
-              <span class="w-6 text-right text-[10px] text-neutral-500 tabular-nums mr-1" aria-hidden="true">{{ row[0].row }}</span>
+              <span class="w-6 text-right text-[10px] text-neutral-400 tabular-nums mr-1" aria-hidden="true">{{ row[0].row }}</span>
               @for (cell of row; track cell.col) {
                 <button type="button" role="gridcell" class="hall-cell"
                         [attr.data-cell]="cell.row + ':' + cell.col"

@@ -2,7 +2,7 @@
   <div class="bg-primary absolute inset-0 z-30 aspect-video opacity-50 mix-blend-color"></div>
   <img
     [src]="movieData().bannerUrl"
-    alt="Event cover"
+    alt=""
     class="relative z-20 aspect-video w-full object-cover brightness-60 grayscale"
   />
   <hlm-card-header>
@@ -12,7 +12,7 @@
       }}</span>
     </div>
     <h3 hlmCardTitle class="text-lg font-medium">{{ movieData().title }}</h3>
-    <p hlmCardDescription class="text-base">
+    <p hlmCardDescription class="text-base !text-white/70">
       {{ movieData().description }}
     </p>
   </hlm-card-header>

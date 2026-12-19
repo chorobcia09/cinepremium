@@ -28,7 +28,7 @@ export function parsePrice(text: string): number | null {
         <p class="text-sm text-red-300" role="alert">{{ loadError() }}</p>
       }
       @for (z of zones(); track z.code) {
-        <form class="bg-[#121214] border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-end gap-3"
+        <form class="bg-[#161010] border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-end gap-3"
               (submit)="$event.preventDefault(); save(z)">
           <div class="flex-1 flex flex-col gap-1.5">
             <label class="form-label" [for]="'price-' + z.code">{{ 'admin.pricing.zone' | t: { zone: z.label } }}</label>
