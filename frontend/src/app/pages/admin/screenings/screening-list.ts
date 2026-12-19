@@ -18,7 +18,7 @@ import { Pager } from '../../../components/pager/pager';
   template: `
     <section class="flex flex-col gap-5" aria-labelledby="scr-title">
       <div class="flex flex-wrap items-end justify-between gap-3">
-        <h1 id="scr-title" class="text-3xl font-black">{{ 'admin.screenings.title' | t }}</h1>
+        <h1 id="scr-title" class="text-4xl font-black">{{ 'admin.screenings.title' | t }}</h1>
         <a routerLink="new" class="btn-primary">{{ 'admin.screenings.new' | t }}</a>
       </div>
 

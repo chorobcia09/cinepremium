@@ -21,7 +21,7 @@ interface Card {
   imports: [DatePipe, FormsModule, RouterLink, TPipe],
   template: `
     <section class="flex flex-col gap-5" aria-labelledby="kpi-title">
-      <h1 id="kpi-title" class="text-3xl font-black">{{ 'admin.kpi.title' | t }}</h1>
+      <h1 id="kpi-title" class="text-4xl font-black">{{ 'admin.kpi.title' | t }}</h1>
 
       <form class="flex flex-wrap gap-3 items-end" (ngSubmit)="apply()" [attr.aria-label]="'admin.kpi.period' | t" novalidate>
         <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'admin.kpi.presets' | t">

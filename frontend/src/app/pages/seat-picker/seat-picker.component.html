@@ -5,7 +5,7 @@
   @case ('ready') {
     <div class="min-h-screen bg-accent-foreground text-white px-4 sm:px-7 lg:px-30 py-10 flex flex-col gap-8">
       <header class="text-center flex flex-col gap-1">
-        <h1 class="text-2xl sm:text-3xl font-bold">{{ movieTitle() }}</h1>
+        <h1 class="text-3xl sm:text-4xl font-bold">{{ movieTitle() }}</h1>
         <p class="text-neutral-300 text-sm">
           @if (startTime()) {
             {{ startTime() | date: "EEEE, d MMMM yyyy '•' HH:mm" : '' : 'pl' }}
@@ -113,7 +113,7 @@
   @default {
     <section class="min-h-[70vh] bg-accent-foreground text-white px-4 py-16 flex flex-col items-center gap-4 text-center">
       @if (state() === 'not-found') {
-        <h1 class="text-3xl font-black">{{ 'seats.notFound' | t }}</h1>
+        <h1 class="text-4xl font-black">{{ 'seats.notFound' | t }}</h1>
       } @else {
         <p class="text-red-400" role="alert">{{ errorMessage() }}</p>
       }

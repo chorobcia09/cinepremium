@@ -47,6 +47,16 @@
     "title": "Nie znaleziono strony",
     "text": "Strona, której szukasz, nie istnieje albo została przeniesiona."
   },
+  "home": {
+    "heroBadge": "Nowość w kinach",
+    "book": "Zarezerwuj bilet",
+    "trailer": "Obejrzyj zwiastun",
+    "nowPlaying": "Teraz gramy",
+    "upcoming": "Nadchodzące premiery",
+    "upcomingLead": "Filmy, które wkrótce wejdą na ekrany.",
+    "prev": "Poprzednie filmy",
+    "next": "Następne filmy"
+  },
   "entry": {
     "title": "Skaner biletów",
     "today": "Dzisiejsze seanse",

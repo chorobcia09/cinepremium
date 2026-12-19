@@ -2,7 +2,7 @@
   <div class="w-full max-w-xl flex flex-col gap-5">
     <div class="flex items-start justify-between gap-3">
       <div>
-        <h1 id="scan-title" class="text-2xl font-black">{{ 'entry.title' | t }}</h1>
+        <h1 id="scan-title" class="text-3xl font-black">{{ 'entry.title' | t }}</h1>
         @if (screening(); as s) {
           <p class="text-sm text-neutral-200 mt-1">
             <span class="font-bold tabular-nums">{{ local(s.startsAt) | date: 'HH:mm' }}</span> · {{ s.movieTitle }} · {{ s.hall.name }}

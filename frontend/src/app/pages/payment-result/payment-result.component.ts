@@ -25,7 +25,7 @@ import { CINEMA_TIMEZONE } from '../../core/api.config';
         } @else if (!order()) {
           <p class="text-neutral-300 text-sm">{{ 'payment.checking' | t }}</p>
         } @else {
-          <h1 class="text-2xl font-black tracking-tight">
+          <h1 class="text-3xl font-black">
             @switch (order()!.status) {
               @case ('paid') { {{ 'payment.titlePaid' | t }} }
               @case ('completed') { {{ 'payment.titleCompleted' | t }} }

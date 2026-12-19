@@ -16,7 +16,7 @@ import { apiErrorMessage } from '../../core/api-error';
   imports: [FormsModule, MovieCard, TPipe],
   template: `
     <section class="min-h-screen bg-accent-foreground text-white px-4 sm:px-7 lg:px-30 py-10" aria-labelledby="rep-title">
-      <h1 id="rep-title" class="text-3xl font-black mb-6">{{ 'repertoire.title' | t }}</h1>
+      <h1 id="rep-title" class="text-4xl font-black mb-6">{{ 'repertoire.title' | t }}</h1>
 
       <form class="flex flex-col sm:flex-row gap-4 mb-8" role="search" (submit)="$event.preventDefault()">
         <div class="flex flex-col gap-1.5 flex-1">

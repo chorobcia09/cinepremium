@@ -15,7 +15,7 @@ import { fieldError } from '../../../core/forms';
   template: `
     <section class="flex flex-col gap-5" aria-labelledby="staff-title">
       <div class="flex flex-wrap items-end justify-between gap-3">
-        <h1 id="staff-title" class="text-3xl font-black">{{ 'admin.staff.title' | t }}</h1>
+        <h1 id="staff-title" class="text-4xl font-black">{{ 'admin.staff.title' | t }}</h1>
         @if (!showForm()) {
           <button type="button" class="btn-primary" (click)="openForm()">{{ 'admin.staff.new' | t }}</button>
         }

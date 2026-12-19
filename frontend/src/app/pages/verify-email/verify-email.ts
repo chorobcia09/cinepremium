@@ -13,7 +13,7 @@ import { apiErrorMessage, apiFieldErrors } from '../../core/api-error';
   template: `
     <div class="min-h-screen w-full bg-[#140e0e] flex items-center justify-center p-4">
       <section class="form-card text-center" aria-labelledby="verify-title">
-        <h1 id="verify-title" class="text-2xl font-bold mb-5">{{ 'verify.title' | t }}</h1>
+        <h1 id="verify-title" class="text-3xl font-bold mb-5">{{ 'verify.title' | t }}</h1>
         @if (state() === 'checking') {
           <p class="text-sm text-neutral-300" role="status">{{ 'verify.checking' | t }}</p>
         } @else if (state() === 'ok') {

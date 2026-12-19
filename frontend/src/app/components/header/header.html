@@ -2,7 +2,7 @@
   <header
     class="relative sm:sticky sm:top-0 z-50 w-full px-4 sm:px-7 lg:px-30 py-3 bg-accent-foreground/98 backdrop-blur-4xl border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
   >
-    <a [routerLink]="logoLink()" class="text-xl sm:text-2xl text-primary font-extrabold cursor-pointer select-none">
+    <a [routerLink]="logoLink()" class="brand select-none">
       {{ 'app.name' | t }}
     </a>
 
@@ -44,10 +44,7 @@
         </button>
       } @else {
         <a routerLink="/register" class="nav-link">{{ 'nav.register' | t }}</a>
-        <a
-          routerLink="/login"
-          class="text-xs font-black text-white bg-red-600 hover:bg-red-700 px-5 py-2.5 rounded-xl shadow-lg shadow-red-600/20 active:scale-[0.98] transition-all"
-        >
+        <a routerLink="/login" class="nav-link-primary">
           {{ 'nav.login' | t }}
         </a>
       }
