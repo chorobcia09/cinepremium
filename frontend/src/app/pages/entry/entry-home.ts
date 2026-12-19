@@ -16,7 +16,7 @@ import { toCinemaLocal } from '../../core/api.config';
       <div class="w-full max-w-xl flex flex-col gap-6">
         <div class="flex items-end justify-between gap-3">
           <div>
-            <h1 id="entry-title" class="text-3xl font-black">{{ 'entry.today' | t }}</h1>
+            <h1 id="entry-title" class="text-4xl font-black">{{ 'entry.today' | t }}</h1>
             <p class="text-sm text-neutral-300 mt-1">{{ 'entry.todayHint' | t }}</p>
           </div>
           <button type="button" class="btn-secondary" (click)="load()">{{ 'entry.refresh' | t }}</button>

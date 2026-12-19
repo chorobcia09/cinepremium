@@ -1,19 +1,14 @@
-<hlm-card class="relative w-full pt-0 h-full">
-  <div class="bg-primary absolute inset-0 z-30 aspect-video opacity-50 mix-blend-color"></div>
-  <img
-    [src]="movieData().bannerUrl"
-    alt=""
-    class="relative z-20 aspect-video w-full object-cover brightness-60 grayscale"
-  />
+<hlm-card class="relative h-full w-full overflow-hidden pt-0">
+  <!-- kadr zapowiedzi w proporcji banera (1600×600), więc tytuł na grafice się nie ucina -->
+  <div class="relative aspect-[8/3] w-full overflow-hidden">
+    <img [src]="movieData().bannerUrl" alt="" class="h-full w-full object-cover brightness-60 grayscale" />
+    <div class="absolute inset-0 bg-primary opacity-50 mix-blend-color" aria-hidden="true"></div>
+  </div>
   <hlm-card-header>
     <div hlmCardAction>
-      <span hlmBadge variant="secondary" class="font-bold">{{
-        movieData().releaseDate | date: 'd MMMM'
-      }}</span>
+      <span hlmBadge variant="secondary" class="font-bold">{{ movieData().releaseDate | date: 'd MMMM' }}</span>
     </div>
-    <h3 hlmCardTitle class="text-lg font-medium">{{ movieData().title }}</h3>
-    <p hlmCardDescription class="text-base !text-white/70">
-      {{ movieData().description }}
-    </p>
+    <h3 hlmCardTitle class="text-lg font-semibold">{{ movieData().title }}</h3>
+    <p hlmCardDescription class="text-base !text-white/70">{{ movieData().description }}</p>
   </hlm-card-header>
 </hlm-card>

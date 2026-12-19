@@ -14,7 +14,7 @@ import { fieldError } from '../../core/forms';
   template: `
     <div class="min-h-screen w-full bg-[#140e0e] flex items-center justify-center p-4">
       <section class="form-card" aria-labelledby="forgot-title">
-        <h1 id="forgot-title" class="text-2xl font-bold text-center mb-3">{{ 'forgot.title' | t }}</h1>
+        <h1 id="forgot-title" class="text-3xl font-bold text-center mb-3">{{ 'forgot.title' | t }}</h1>
         @if (sentMessage()) {
           <p class="text-sm text-emerald-300 bg-emerald-500/10 p-3 rounded-lg" role="status">{{ sentMessage() }}</p>
         } @else {

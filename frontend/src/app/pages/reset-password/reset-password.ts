@@ -18,7 +18,7 @@ import { fieldError, matchValidator } from '../../core/forms';
   template: `
     <div class="min-h-screen w-full bg-[#140e0e] flex items-center justify-center p-4">
       <section class="form-card" aria-labelledby="reset-title">
-        <h1 id="reset-title" class="text-2xl font-bold text-center mb-5">{{ 'reset.title' | t }}</h1>
+        <h1 id="reset-title" class="text-3xl font-bold text-center mb-5">{{ 'reset.title' | t }}</h1>
         @if (!token) {
           <p class="text-sm text-red-400 bg-red-500/10 p-3 rounded-lg" role="alert">{{ 'reset.missingToken' | t }}</p>
           <p class="text-sm text-center mt-5"><a routerLink="/forgot-password" class="link">{{ 'reset.newLink' | t }}</a></p>

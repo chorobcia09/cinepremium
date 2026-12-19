@@ -8,7 +8,7 @@
   } @else {
     <div class="flex flex-col gap-3">
       <h3 class="text-xs font-bold uppercase tracking-widest text-neutral-400" id="shows-days">{{ 'shows.chooseDate' | t }}</h3>
-      <div class="flex gap-2 overflow-x-auto pb-1" role="group" aria-labelledby="shows-days">
+      <div class="day-strip flex gap-2 overflow-x-auto pb-1 pr-10" role="group" aria-labelledby="shows-days">
         @for (day of days(); track day.rawDate) {
           <button
             type="button"

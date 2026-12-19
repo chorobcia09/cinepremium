@@ -13,7 +13,7 @@ import { apiErrorMessage } from '../../../core/api-error';
     <section class="max-w-3xl flex flex-col gap-5" aria-labelledby="halls-title">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 id="halls-title" class="text-3xl font-black">{{ 'admin.halls.title' | t }}</h1>
+          <h1 id="halls-title" class="text-4xl font-black">{{ 'admin.halls.title' | t }}</h1>
           <p class="text-sm text-neutral-300 mt-1">{{ 'admin.halls.hint' | t }}</p>
         </div>
         <a routerLink="new" class="btn-primary">{{ 'admin.halls.new' | t }}</a>

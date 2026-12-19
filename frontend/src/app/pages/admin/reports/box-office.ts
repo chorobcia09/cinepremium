@@ -15,7 +15,7 @@ import { parseAmount } from '../kpi/kpi-format';
   imports: [DatePipe, FormsModule, TPipe],
   template: `
     <section class="flex flex-col gap-6" aria-labelledby="bo-title">
-      <h1 id="bo-title" class="text-3xl font-black">{{ 'admin.reports.title' | t }}</h1>
+      <h1 id="bo-title" class="text-4xl font-black">{{ 'admin.reports.title' | t }}</h1>
       <p class="text-sm text-neutral-300 max-w-3xl">{{ 'admin.reports.intro' | t }}</p>
 
       <form (ngSubmit)="save()" novalidate aria-labelledby="bo-form-title"

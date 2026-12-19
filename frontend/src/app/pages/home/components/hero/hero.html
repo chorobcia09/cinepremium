@@ -1,21 +1,36 @@
-<div class="absolute inset-0 bg-black/60 z-0"></div>
-<div class="relative z-10 flex flex-col gap-4">
-  <span hlmBadge variant="default">NOWOŚĆ W KINACH</span>
-  <h1 class="uppercase font-black text-white text-4xl sm:text-5xl tracking-tight">{{ movieData().title }}</h1>
-  <p class="font-medium text-white/75 text-base max-w-xl">{{ movieData().description }}</p>
-  <div class="flex flex-wrap gap-3">
+<div class="flex max-w-3xl flex-col items-start gap-5">
+  <span hlmBadge variant="default">{{ 'home.heroBadge' | t }}</span>
+  <h1 class="text-6xl font-black uppercase text-white sm:text-7xl lg:text-8xl">{{ movieData().title }}</h1>
+  <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-white/80">
+    @if (rating(); as r) {
+      <span class="inline-flex items-center gap-1 text-yellow-400">
+        <svg class="h-4 w-4 fill-yellow-400" lucideStar aria-hidden="true"></svg>
+        <span class="sr-only">{{ 'movie.rating' | t }}:</span>{{ r }}
+      </span>
+      <span class="h-3 w-px bg-white/30" aria-hidden="true"></span>
+    }
+    <span>{{ movieData().genre }}</span>
+    @if (duration(); as d) {
+      <span class="h-3 w-px bg-white/30" aria-hidden="true"></span>
+      <span>{{ d }}</span>
+    }
+  </p>
+  <p class="max-w-xl text-base font-medium text-white/80 sm:text-lg">{{ movieData().description }}</p>
+  <div class="mt-1 flex flex-wrap gap-3">
     <a class="btn-primary gap-2" [routerLink]="['/movie', movieData().id]">
       <svg class="w-5 h-5" lucideTicket aria-hidden="true"></svg>
-      Zarezerwuj bilet
+      {{ 'home.book' | t }}
     </a>
-    <a
-      class="btn-secondary gap-2 backdrop-blur-sm"
-      [href]="movieData().trailerUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <svg class="w-5 h-5" lucideCirclePlay aria-hidden="true"></svg>
-      Zobacz trailer
-    </a>
+    @if (movieData().trailerUrl) {
+      <a
+        class="btn-secondary gap-2 backdrop-blur-sm"
+        [href]="movieData().trailerUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg class="w-5 h-5" lucideCirclePlay aria-hidden="true"></svg>
+        {{ 'home.trailer' | t }}
+      </a>
+    }
   </div>
 </div>

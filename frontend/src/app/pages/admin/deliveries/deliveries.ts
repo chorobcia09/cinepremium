@@ -16,7 +16,7 @@ import { Pager } from '../../../components/pager/pager';
   imports: [DatePipe, FormsModule, TPipe, Pager],
   template: `
     <section class="flex flex-col gap-5" aria-labelledby="dl-title">
-      <h1 id="dl-title" class="text-3xl font-black">{{ 'admin.deliveries.title' | t }}</h1>
+      <h1 id="dl-title" class="text-4xl font-black">{{ 'admin.deliveries.title' | t }}</h1>
 
       <form class="flex flex-wrap gap-3 items-end" (submit)="$event.preventDefault()" [attr.aria-label]="'admin.filter' | t">
         <div class="flex flex-col gap-1.5">

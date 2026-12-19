@@ -2,14 +2,19 @@
   <div class="w-full h-full">
     @if (homeData()?.hero; as heroData) {
       <div
-        class="w-full h-full bg-cover bg-center bg-no-repeat flex flex-col justify-start px-7 lg:px-30 relative gap-20 pt-60 pb-20 lg:py-40"
+        class="relative isolate flex w-full flex-col justify-start gap-16 bg-cover bg-top bg-no-repeat px-4 pt-24 pb-16 sm:px-7 sm:pt-32 lg:gap-20 lg:px-30 lg:pt-44"
         [style.backgroundImage]="'url(' + heroData.heroUrl + ')'"
       >
+        <!-- kadr filmu przygasa ku dołowi i przechodzi w tło strony, bez ostrej krawędzi nad premierami -->
+        <div
+          class="absolute inset-0 -z-10 bg-linear-to-b from-black/50 via-black/75 via-55% to-accent-foreground"
+          aria-hidden="true"
+        ></div>
         <app-hero [movieData]="heroData"></app-hero>
         <app-now-playing [moviesData]="homeData()?.nowPlaying ?? []"></app-now-playing>
       </div>
     }
-    <div class="px-7 lg:px-30 bg-accent-foreground py-12">
+    <div class="bg-accent-foreground px-4 pt-4 pb-16 sm:px-7 lg:px-30">
       <app-upcoming [moviesData]="homeData()?.upcoming ?? []"></app-upcoming>
     </div>
   </div>

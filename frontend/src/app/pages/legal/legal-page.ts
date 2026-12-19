@@ -8,7 +8,7 @@ import pl from '../../core/i18n/pl.json';
   template: `
     <article class="min-h-screen bg-accent-foreground text-white px-4 sm:px-7 lg:px-30 py-10">
       <div class="mx-auto max-w-3xl flex flex-col gap-5">
-        <h1 class="text-3xl font-black">{{ title() }}</h1>
+        <h1 class="text-4xl font-black">{{ title() }}</h1>
         <p class="text-sm text-amber-300">{{ legal.draft }}</p>
         <ol class="list-decimal pl-6 flex flex-col gap-3 text-neutral-200 leading-relaxed">
           @for (item of items(); track $index) {

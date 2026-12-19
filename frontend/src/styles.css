@@ -7,6 +7,13 @@
 
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
+/* Krój nagłówków: wąska, ciężka antykwa z kinowych szyldów; tekst zostaje w kroju systemowym */
+@import '@fontsource-variable/big-shoulders-display';
+
+@theme {
+  --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif-condensed, var(--font-sans);
+}
+
 :root {
   color-scheme: light;
 
@@ -106,12 +113,31 @@
   body {
     @apply min-h-screen bg-accent-foreground text-foreground antialiased;
   }
+  /* tytuły stron i sekcji w kroju szyldu; wąski krój potrzebuje ciaśniejszej interlinii */
+  h1,
+  .display-heading {
+    font-family: var(--font-display);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+  }
 }
 
 /* Wspólne klasy aplikacji */
 @layer components {
   .nav-link {
     @apply inline-flex min-h-11 items-center rounded-xl border border-white/5 bg-white/5 px-3 py-2 text-xs font-bold text-neutral-300 transition-all hover:bg-white/10 hover:text-white sm:px-4;
+  }
+  .nav-link-primary {
+    @apply inline-flex min-h-11 items-center rounded-xl bg-red-600 px-4 py-2 text-xs font-black text-white shadow-lg shadow-red-600/20 transition-colors hover:bg-red-700 sm:px-5;
+  }
+  /* znak kina: krój szyldu, rozstrzelony jak litery na markizie */
+  .brand {
+    font-family: var(--font-display);
+    @apply text-2xl font-black uppercase tracking-[0.08em] text-primary sm:text-[1.75rem];
+  }
+  /* pasek dni: prawa krawędź wygasa, więc widać, że dni jest więcej i pasek się przewija */
+  .day-strip {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
   }
 }
 

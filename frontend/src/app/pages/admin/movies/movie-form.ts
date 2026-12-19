@@ -24,7 +24,7 @@ interface FieldDef {
   template: `
     <section class="max-w-3xl flex flex-col gap-5" aria-labelledby="mf-heading">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="mf-heading" class="text-3xl font-black">{{ (movieId() ? 'admin.movies.editTitle' : 'admin.movies.newTitle') | t }}</h1>
+        <h1 id="mf-heading" class="text-4xl font-black">{{ (movieId() ? 'admin.movies.editTitle' : 'admin.movies.newTitle') | t }}</h1>
         <a routerLink="/admin/movies" class="link text-sm">{{ 'admin.movies.back' | t }}</a>
       </div>
       @if (loadError()) {

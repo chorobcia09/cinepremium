@@ -21,7 +21,7 @@ export function parsePrice(text: string): number | null {
   template: `
     <section class="max-w-2xl flex flex-col gap-5" aria-labelledby="pricing-title">
       <div>
-        <h1 id="pricing-title" class="text-3xl font-black">{{ 'admin.pricing.title' | t }}</h1>
+        <h1 id="pricing-title" class="text-4xl font-black">{{ 'admin.pricing.title' | t }}</h1>
         <p class="text-sm text-neutral-300 mt-1">{{ 'admin.pricing.hint' | t }}</p>
       </div>
       @if (loadError()) {
